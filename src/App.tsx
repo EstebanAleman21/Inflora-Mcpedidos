@@ -22,7 +22,7 @@ export default function App() {
   const now = useNow()
   const [tab, setTab] = useState<TabKey>('todos')
   const [query, setQuery] = useState('')
-  const [date, setDate] = useState<DateFilter>('todas')
+  const [date, setDate] = useState<DateFilter>('hoy')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
   const [routeId, setRouteId] = useState<string | null>(null)
