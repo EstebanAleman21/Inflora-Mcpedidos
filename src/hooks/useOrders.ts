@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import { ordersApi } from '../api/ordersApi'
 
-const POLL_MS = 20000
-
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,10 +34,10 @@ export function useOrders() {
     }
   }, [])
 
+  // No background polling (saves Redis commands): load once on mount, then only when the
+  // user hits the refresh button or reloads the page.
   useEffect(() => {
     refresh()
-    const t = setInterval(() => refresh(), POLL_MS)
-    return () => clearInterval(t)
   }, [refresh])
 
   const track = async <T,>(fn: () => Promise<T>) => {
