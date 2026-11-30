@@ -1,10 +1,10 @@
-import { Search, Flower2, Sparkles, RefreshCw } from 'lucide-react'
+import { Search, Flower2, Sparkles, RefreshCw, FileDown } from 'lucide-react'
 import { toISODate } from '../lib/format'
 
 export type DateFilter = 'todas' | 'hoy' | 'manana' | string // string = YYYY-MM-DD
 
-export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing }: {
-  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean
+export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing, onExportPdf, exportCount }: {
+  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean; onExportPdf: () => void; exportCount: number
 }) {
   const chip = (key: DateFilter, label: string) => (
     <button key={key} onClick={() => onDate(key)} className={`px-3 py-1.5 rounded-full text-sm font-medium ${date === key ? 'bg-brand-700 text-white' : 'bg-white text-stone-700 hover:bg-stone-200'}`}>{label}</button>
@@ -26,6 +26,9 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
           )}
           <button onClick={onRefresh} disabled={refreshing} title="Traer pedidos nuevos de Shopify" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 disabled:opacity-60 shadow-sm">
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {refreshing ? 'Actualizando…' : 'Actualizar'}
+          </button>
+          <button onClick={onExportPdf} disabled={exportCount === 0} title="Exportar los pedidos que se ven a PDF" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 disabled:opacity-60 shadow-sm">
+            <FileDown size={14} /> PDF ({exportCount})
           </button>
           <time className="tabular-nums font-semibold text-stone-700 text-lg">
             {new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }).format(now)}
