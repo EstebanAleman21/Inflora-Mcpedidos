@@ -16,7 +16,7 @@ Todo el acceso a datos pasa por `src/api/ordersApi.ts`. Con `VITE_USE_MOCKS=true
 con `VITE_USE_MOCKS=false` usa `httpAdapter` contra `VITE_API_URL` (backend Python).
 
 El tipo `Order` (`src/types/order.ts`) imita la Order de Shopify Admin. La fecha, franja y mensaje de tarjeta
-se leen de `note_attributes` (`Franja horaria`, `Mensaje de tarjeta`; la fecha sale del tag `Entrega: YYYY-MM-DD`, o de `created_at` si no existe; ver `src/lib/delivery.ts`).
+se leen de `note_attributes` (`DATE`, `SLOT`, `Mensaje de tarjeta`; si falta `DATE`, la fecha sale del tag `Entrega: YYYY-MM-DD`; sin ninguno no hay fecha; ver `src/lib/delivery.ts`).
 El estado del tablero (`board`) no existe en Shopify: el backend lo guarda en su propia BD (o tags/metafields).
 
 ### Contrato del backend (pendiente)

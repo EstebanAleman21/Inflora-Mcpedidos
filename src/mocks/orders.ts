@@ -74,7 +74,8 @@ function build(s: Seed): Order {
     shipping_address: { name: s.recipient[0], address1: s.recipient[1], city: s.recipient[2], province: 'CDMX', phone: s.recipient[3] },
     line_items,
     note_attributes: [
-      { name: 'Franja horaria', value: s.slot },
+      { name: 'DATE', value: toISODate(delivery) },
+      { name: 'SLOT', value: s.slot },
       { name: 'Mensaje de tarjeta', value: s.message },
     ],
     board: {

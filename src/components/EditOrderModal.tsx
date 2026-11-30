@@ -24,9 +24,10 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
 
   const save = () => {
     let attrs = setAttr(order.note_attributes, ATTR.slot, slot)
+    if (date) attrs = setAttr(attrs, ATTR.date, date)
     attrs = setAttr(attrs, ATTR.message, message)
     let tags = order.tags
-    if (date !== d.date) tags = withDeliveryTag(tags, date)
+    if (date !== d.date && date && tags.some((t) => /^entrega:/i.test(t.trim()))) tags = withDeliveryTag(tags, date)
     if (route !== getRoute(order)) tags = withRouteTag(tags, route)
     const patch: OrderPatch = { shipping_address: addr, note_attributes: attrs, board: { status, internal_notes: notes } }
     if (tags !== order.tags) patch.tags = tags
@@ -55,7 +56,7 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
         </div>
         <div className="grid grid-cols-2 gap-3">
           <L label="Fecha de entrega"><input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></L>
-          <L label="Franja horaria"><input className={field} placeholder="14:00-16:00" pattern="\d{2}:\d{2}-\d{2}:\d{2}" value={slot} onChange={(e) => setSlot(e.target.value)} /></L>
+          <L label="Franja horaria"><input className={field} placeholder="14:00-16:00" value={slot} onChange={(e) => setSlot(e.target.value)} /></L>
         </div>
         <L label="Destinatario"><input className={field} value={addr.name} onChange={(e) => setAddr({ ...addr, name: e.target.value })} /></L>
         <L label="Dirección"><input className={field} value={addr.address1} onChange={(e) => setAddr({ ...addr, address1: e.target.value })} /></L>

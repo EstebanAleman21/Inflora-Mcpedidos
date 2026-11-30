@@ -1,9 +1,9 @@
 import type { Order } from '../types/order'
-import { toISODate } from './format'
 
 // Names of the Shopify "note_attributes" our delivery app writes.
 export const ATTR = {
-  slot: 'Franja horaria',
+  date: 'DATE',
+  slot: 'SLOT',
   message: 'Mensaje de tarjeta',
 } as const
 
@@ -13,13 +13,22 @@ export function attr(order: Order, name: string) {
 
 const DELIVERY_TAG = /^entrega:\s*(\d{4}-\d{2}-\d{2})$/i
 
-/** Delivery date comes from the Shopify tag "Entrega: YYYY-MM-DD"; falls back to the order's creation date. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Delivery date, in priority order:
+ *  1. note_attribute "DATE" (YYYY-MM-DD)
+ *  2. tag "Entrega: YYYY-MM-DD"
+ * Returns "" when neither exists (no fallback to created_at).
+ */
 export function getDeliveryDate(order: Order): string {
+  const fromAttr = attr(order, ATTR.date).trim()
+  if (ISO_DATE.test(fromAttr)) return fromAttr
   for (const t of order.tags) {
     const m = t.trim().match(DELIVERY_TAG)
     if (m) return m[1]
   }
-  return toISODate(new Date(order.created_at))
+  return ''
 }
 
 export function withDeliveryTag(tags: string[], date: string): string[] {
@@ -39,7 +48,7 @@ export function getDeliveryInfo(order: Order) {
 export function deadline(order: Order): Date | null {
   const { date, slot } = getDeliveryInfo(order)
   if (!date) return null
-  const end = slot.split('-')[1]?.trim() || '18:00'
+  const end = slot.match(/(\d{1,2}:\d{2})\s*$/)?.[1]?.padStart(5, '0') || '18:00'
   return new Date(`${date}T${end}:00`)
 }
 
