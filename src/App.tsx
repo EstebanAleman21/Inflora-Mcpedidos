@@ -9,13 +9,13 @@ import { nextStatus, STATUS_META } from './lib/status'
 import { getDeliveryInfo } from './lib/delivery'
 import { toISODate } from './lib/format'
 import { Header, type DateFilter } from './components/Header'
-import { StatusTabs, type TabKey } from './components/StatusTabs'
+import { StatusTabs, DRAG_TYPE, type TabKey } from './components/StatusTabs'
 import { OrderGrid } from './components/OrderGrid'
 import { OrderDetail } from './components/OrderDetail'
 import { EditOrderModal } from './components/EditOrderModal'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
-import { getRoute, withRouteTag } from './lib/routes'
+import { getRoute, withRouteTag, ROUTE_CHOICES } from './lib/routes'
 
 export default function App() {
   const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
@@ -26,9 +26,19 @@ export default function App() {
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
   const [routeId, setRouteId] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
 
   useEffect(() => { if (error) toast.error(error) }, [error])
+  // While a card is being dragged, reveal every route as a drop target.
+  useEffect(() => {
+    const start = (e: DragEvent) => setDragging(!!e.dataTransfer?.types.includes(DRAG_TYPE))
+    const end = () => setDragging(false)
+    document.addEventListener('dragstart', start)
+    document.addEventListener('dragend', end)
+    document.addEventListener('drop', end)
+    return () => { document.removeEventListener('dragstart', start); document.removeEventListener('dragend', end); document.removeEventListener('drop', end) }
+  }, [])
   useEffect(() => {
     if (incoming) { toast(`🌸 Nuevo pedido ${incoming.name}`, { description: incoming.shipping_address.name }); clearIncoming() }
   }, [incoming, clearIncoming])
@@ -89,6 +99,19 @@ export default function App() {
     setStatus(o.id, n)
     toast.success(`${o.name} → ${STATUS_META[n].label}`)
   }
+  const dropOnTab = (key: TabKey, id: string) => {
+    const o = orders.find((x) => x.id === id)
+    if (!o || key === 'todos') return
+    if (key === 'descartados') { if (!o.board.dismissed) doDismiss(o); return }
+    if (o.board.dismissed) restore(o.id)
+    if (o.board.status !== key) { setStatus(o.id, key); toast.success(`${o.name} → ${STATUS_META[key].label}`) }
+  }
+  const dropOnRoute = (route: number | null, id: string) => {
+    const o = orders.find((x) => x.id === id)
+    if (!o || getRoute(o) === route) return
+    update(o.id, { tags: withRouteTag(o.tags, route) })
+    toast.success(route == null ? `${o.name} sin ruta` : `${o.name} → Ruta ${route}`)
+  }
   const doDismiss = (o: Order) => {
     dismiss(o.id)
     toast(`${o.name} descartado`, { action: { label: 'Deshacer', onClick: () => restore(o.id) } })
@@ -97,8 +120,8 @@ export default function App() {
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
       <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
-      <StatusTabs active={tab} counts={counts} onChange={setTab} />
-      <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />
+      <StatusTabs active={tab} counts={counts} onChange={setTab} onDropOrder={dropOnTab} />
+      <RouteFilter value={routeFilter} routes={dragging ? Array.from(new Set([...ROUTE_CHOICES, ...routeStats.routes])).sort((a, b) => a - b) : routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} onDropOrder={dropOnRoute} />
       <OrderGrid
         orders={visible} loading={loading} now={now}
         emptyTitle={tab === 'descartados' ? 'No hay pedidos descartados' : 'No hay pedidos aquí'}

@@ -28,3 +28,6 @@ El estado del tablero (`board`) no existe en Shopify: el backend lo guarda en su
 
 Webhooks de Shopify (`orders/create`, `orders/updated`) → backend los mapea a este formato. El front hace polling cada 20 s.
 Recuerda habilitar CORS para el dominio de Vercel en el backend.
+
+> **La app nunca escribe en Shopify.** Las ediciones (dirección, nota, fecha, ruta) se guardan en el backend como
+> *overrides* locales y se reaplican encima de los datos de Shopify en cada sincronización.

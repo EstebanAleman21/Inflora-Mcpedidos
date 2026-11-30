@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon } from 'lucide-react'
 import type { Order } from '../types/order'
@@ -14,6 +15,18 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDi
   onOpen: () => void; onEdit: () => void; onRoute: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void
 }) {
   const { status, dismissed } = order.board
+  const ref = useRef<HTMLElement>(null)
+  // Native HTML5 drag (framer-motion's own onDragStart is pointer-based, so we attach the DOM listener directly).
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const start = (e: DragEvent) => {
+      e.dataTransfer?.setData('application/x-inflora-order', order.id)
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+    }
+    el.addEventListener('dragstart', start)
+    return () => el.removeEventListener('dragstart', start)
+  }, [order.id])
   const meta = STATUS_META[status]
   const next = nextStatus(status)
   const d = getDeliveryInfo(order)
@@ -23,8 +36,8 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDi
   const route = getRoute(order)
 
   return (
-    <motion.article layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-      className={`bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col ${dismissed ? 'opacity-70' : ''}`}>
+    <motion.article ref={ref} draggable layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+      className={`bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col cursor-grab active:cursor-grabbing ${dismissed ? 'opacity-70' : ''}`}>
       <button onClick={onOpen} className="relative block text-left" aria-label={`Ver pedido ${order.name}`}>
         <ProductImage src={first?.image_url} alt={first?.title ?? 'Pedido'} className="w-full aspect-[4/5]" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
