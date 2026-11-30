@@ -1,9 +1,10 @@
 import type { BoardStatus } from '../types/order'
 import { STATUS_META } from '../lib/status'
 
-export type TabKey = 'todos' | BoardStatus | 'descartados'
+export type TabKey = 'todos' | 'fila' | BoardStatus | 'descartados'
 const TABS: { key: TabKey; label: string; dot?: string }[] = [
   { key: 'todos', label: 'Todos' },
+  { key: 'fila', label: 'Fila' },
   ...(['nuevo', 'preparando', 'listo', 'en_camino', 'entregado'] as BoardStatus[]).map((s) => ({ key: s as TabKey, label: STATUS_META[s].tab, dot: STATUS_META[s].dot })),
   { key: 'descartados', label: 'Descartados' },
 ]

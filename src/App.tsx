@@ -13,19 +13,24 @@ import { StatusTabs, type TabKey } from './components/StatusTabs'
 import { OrderGrid } from './components/OrderGrid'
 import { OrderDetail } from './components/OrderDetail'
 import { EditOrderModal } from './components/EditOrderModal'
+import { LineView } from './components/LineView'
+import { LineScreen } from './components/LineScreen'
+import { useLineSettings } from './hooks/useLineSettings'
+import { lineOf } from './lib/line'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag } from './lib/routes'
-import { byManualOrder, computeReorder } from './lib/dnd'
 
 export default function App() {
-  const { orders, loading, error, setStatus, update, dismiss, restore, setSortKeys, simulate, incoming, clearIncoming } = useOrders()
+  const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
   const now = useNow()
   const [tab, setTab] = useState<TabKey>('todos')
   const [query, setQuery] = useState('')
   const [date, setDate] = useState<DateFilter>('hoy')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
+  const [lineSettings, setLineSettings] = useLineSettings()
+  const [fullscreen, setFullscreen] = useState(false)
   const [routeId, setRouteId] = useState<string | null>(null)
   const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
 
@@ -66,18 +71,19 @@ export default function App() {
   )
 
   const counts = useMemo(() => {
-    const c: Record<TabKey, number> = { todos: 0, nuevo: 0, preparando: 0, listo: 0, en_camino: 0, entregado: 0, cancelado: 0, descartados: 0 }
+    const c: Record<TabKey, number> = { todos: 0, fila: 0, nuevo: 0, preparando: 0, listo: 0, en_camino: 0, entregado: 0, cancelado: 0, descartados: 0 }
     for (const o of base) {
       if (o.board.dismissed) c.descartados++
       else { c.todos++; c[o.board.status]++ }
     }
+    c.fila = lineOf(orders).length
     return c
-  }, [base])
+  }, [base, orders])
 
   const visible = useMemo(() => {
     const list = base.filter((o) => (tab === 'descartados' ? o.board.dismissed : !o.board.dismissed && (tab === 'todos' || o.board.status === tab)))
-    // Manual order only (drag & drop). Un-positioned orders keep the backend's order, on top.
-    return [...list].sort(byManualOrder)
+    // Newest orders first.
+    return [...list].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   }, [base, tab])
 
   const detail = orders.find((o) => o.id === detailId) ?? null
@@ -90,11 +96,23 @@ export default function App() {
     setStatus(o.id, n)
     toast.success(`${o.name} → ${STATUS_META[n].label}`)
   }
-  const reorder = (dragId: string, targetId: string, before: boolean) => {
-    if (dragId === targetId) return
-    const keys = computeReorder(visible, dragId, targetId, before)
-    if (Object.keys(keys).length) setSortKeys(keys)
+  const line = useMemo(() => lineOf(orders), [orders])
+  const linePos = useMemo(() => Object.fromEntries(line.map((o, i) => [o.id, i + 1])), [line])
+  const addToLine = (o: Order) => {
+    const max = line.reduce((m, x) => Math.max(m, x.board.line_pos ?? 0), 0)
+    update(o.id, { board: { line_pos: max + 1 } })
+    toast.success(`${o.name} → Fila #${line.length + 1}`)
   }
+  const removeFromLine = (o: Order) => { update(o.id, { board: { line_pos: -1 } }); toast(`${o.name} salió de la fila`) }
+  const toggleLine = (o: Order) => (linePos[o.id] != null ? removeFromLine(o) : addToLine(o))
+  const moveInLine = (o: Order, dir: -1 | 1) => {
+    const i = line.findIndex((x) => x.id === o.id)
+    const other = line[i + dir]
+    if (!other) return
+    update(o.id, { board: { line_pos: other.board.line_pos } })
+    update(other.id, { board: { line_pos: o.board.line_pos } })
+  }
+
   const doDismiss = (o: Order) => {
     dismiss(o.id)
     toast(`${o.name} descartado`, { action: { label: 'Deshacer', onClick: () => restore(o.id) } })
@@ -104,12 +122,18 @@ export default function App() {
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
       <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
-      <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />
-      <OrderGrid
+      {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
+      {tab === 'fila' ? (
+        <LineView line={line} settings={lineSettings} onSettings={setLineSettings} onStart={() => { document.documentElement.requestFullscreen?.().catch(() => {}); setFullscreen(true) }}
+          onMove={moveInLine} onRemove={removeFromLine} onAdvance={advance} onOpen={(o) => setDetailId(o.id)} />
+      ) : (
+      <OrderGrid linePos={linePos}
         orders={visible} loading={loading} now={now}
         emptyTitle={tab === 'descartados' ? 'No hay pedidos descartados' : 'No hay pedidos aquí'}
-        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), route: (o) => setRouteId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id), reorder }}
+        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), route: (o) => setRouteId(o.id), line: toggleLine, advance, dismiss: doDismiss, restore: (o) => restore(o.id) }}
       />
+      )}
+      {fullscreen && <LineScreen line={line} settings={lineSettings} onSettings={setLineSettings} onClose={() => setFullscreen(false)} />}
       <AnimatePresence>
         {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}
         {routing && (

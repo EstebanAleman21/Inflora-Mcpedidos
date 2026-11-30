@@ -73,18 +73,7 @@ export function useOrders() {
   const restore = (id: string) =>
     apply(id, (o) => ({ ...o, board: { ...o.board, dismissed: false } }), () => ordersApi.restoreOrder(id))
 
-  /** Drag & drop: set several manual positions at once (one optimistic render, saves in parallel). */
-  const setSortKeys = async (keys: Record<string, number>) => {
-    setOrders((cur) => cur.map((o) => (o.id in keys ? { ...o, board: { ...o.board, sort_key: keys[o.id] } } : o)))
-    try {
-      await track(() => Promise.all(Object.entries(keys).map(([id, k]) => ordersApi.updateOrder(id, { board: { sort_key: k } }))))
-    } catch {
-      setError('No se pudo guardar el orden')
-      refresh()
-    }
-  }
-
   const simulate = async () => { await ordersApi.simulateIncoming?.(); await refresh() }
 
-  return { orders, loading, error, refresh, setStatus, update, dismiss, restore, setSortKeys, simulate, incoming, clearIncoming: () => setIncoming(null) }
+  return { orders, loading, error, refresh, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming: () => setIncoming(null) }
 }
