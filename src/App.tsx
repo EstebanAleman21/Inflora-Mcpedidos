@@ -16,10 +16,10 @@ import { EditOrderModal } from './components/EditOrderModal'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag } from './lib/routes'
-import { sortKey } from './lib/dnd'
+import { byManualOrder, computeReorder } from './lib/dnd'
 
 export default function App() {
-  const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
+  const { orders, loading, error, setStatus, update, dismiss, restore, setSortKeys, simulate, incoming, clearIncoming } = useOrders()
   const now = useNow()
   const [tab, setTab] = useState<TabKey>('todos')
   const [query, setQuery] = useState('')
@@ -76,8 +76,8 @@ export default function App() {
 
   const visible = useMemo(() => {
     const list = base.filter((o) => (tab === 'descartados' ? o.board.dismissed : !o.board.dismissed && (tab === 'todos' || o.board.status === tab)))
-    // Newest first by default; dragging a card sets its own sort_key.
-    return [...list].sort((a, b) => sortKey(b) - sortKey(a))
+    // Manual order only (drag & drop). Un-positioned orders keep the backend's order, on top.
+    return [...list].sort(byManualOrder)
   }, [base, tab])
 
   const detail = orders.find((o) => o.id === detailId) ?? null
@@ -90,19 +90,10 @@ export default function App() {
     setStatus(o.id, n)
     toast.success(`${o.name} → ${STATUS_META[n].label}`)
   }
-  /** Move `dragId` before/after `targetId` in the visible list by picking a sort_key between its new neighbours. */
   const reorder = (dragId: string, targetId: string, before: boolean) => {
     if (dragId === targetId) return
-    const dragged = orders.find((o) => o.id === dragId)
-    const list = visible.filter((o) => o.id !== dragId)
-    const i = list.findIndex((o) => o.id === targetId)
-    if (!dragged || i < 0) return
-    const GAP = 3600000
-    const target = list[i]
-    const above = before ? list[i - 1] : target // larger key
-    const below = before ? target : list[i + 1]   // smaller key
-    const key = above && below ? (sortKey(above) + sortKey(below)) / 2 : above ? sortKey(above) - GAP : sortKey(below!) + GAP
-    update(dragId, { board: { sort_key: key } })
+    const keys = computeReorder(visible, dragId, targetId, before)
+    if (Object.keys(keys).length) setSortKeys(keys)
   }
   const doDismiss = (o: Order) => {
     dismiss(o.id)

@@ -2,7 +2,7 @@ import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import type { OrdersApi } from './ordersApi'
 import { randomIncomingOrder, seedOrders } from '../mocks/orders'
 
-const KEY = 'inflora.orders.v4'
+const KEY = 'inflora.orders.v5'
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
 function load(): Order[] {
@@ -35,7 +35,7 @@ const touch = (o: Order, board: Partial<Order['board']>): Order => {
 }
 
 export const mockAdapter: OrdersApi = {
-  async listOrders() { await wait(); return load() },
+  async listOrders() { await wait(); return load().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)) },
   async updateOrder(id, patch: OrderPatch) {
     await wait(120)
     return mutate(id, (o) => {

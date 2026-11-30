@@ -33,7 +33,7 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDi
     }
     const end = () => setDragging(false)
     const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes(DRAG_TYPE)) { e.preventDefault(); setDrop(side(e)) } }
-    const leave = () => setDrop(null)
+    const leave = (e: DragEvent) => { if (!el.contains(e.relatedTarget as Node | null)) setDrop(null) }
     const dropped = (e: DragEvent) => {
       e.preventDefault()
       setDrop(null)
