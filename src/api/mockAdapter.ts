@@ -2,7 +2,7 @@ import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import type { OrdersApi } from './ordersApi'
 import { randomIncomingOrder, seedOrders } from '../mocks/orders'
 
-const KEY = 'inflora.orders.v1'
+const KEY = 'inflora.orders.v3'
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
 function load(): Order[] {

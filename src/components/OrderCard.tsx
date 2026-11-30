@@ -1,16 +1,17 @@
 import { motion } from 'framer-motion'
-import { Pencil, X, ArrowRight, CalendarDays, Undo2 } from 'lucide-react'
+import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon } from 'lucide-react'
 import type { Order } from '../types/order'
 import { STATUS_META, nextStatus } from '../lib/status'
 import { dateLabel } from '../lib/format'
 import { getDeliveryInfo, urgency } from '../lib/delivery'
 import { ProductImage } from './ProductImage'
+import { getRoute, routeColor } from '../lib/routes'
 
 const URG = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', late: 'bg-rose-600 text-white' }
 
-export function OrderCard({ order, now, onOpen, onEdit, onAdvance, onDismiss, onRestore }: {
+export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDismiss, onRestore }: {
   order: Order; now: number
-  onOpen: () => void; onEdit: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void
+  onOpen: () => void; onEdit: () => void; onRoute: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void
 }) {
   const { status, dismissed } = order.board
   const meta = STATUS_META[status]
@@ -19,8 +20,7 @@ export function OrderCard({ order, now, onOpen, onEdit, onAdvance, onDismiss, on
   const open = status !== 'entregado' && status !== 'cancelado'
   const urg = open ? urgency(order, now) : null
   const first = order.line_items[0]
-  const extra = order.line_items.length - 1
-  const summary = order.line_items.map((l) => `${l.quantity}× ${l.title}`).join(', ')
+  const route = getRoute(order)
 
   return (
     <motion.article layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
@@ -29,12 +29,15 @@ export function OrderCard({ order, now, onOpen, onEdit, onAdvance, onDismiss, on
         <ProductImage src={first?.image_url} alt={first?.title ?? 'Pedido'} className="w-full aspect-[4/5]" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
         <span className={`absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full ${meta.badge}`}>{meta.label}</span>
-        {extra > 0 && <span className="absolute top-3 right-3 text-xs font-semibold px-2 py-1 rounded-full bg-stone-900/80 text-white">+{extra}</span>}
+        {route != null && <span className={`absolute top-3 right-3 text-sm font-bold px-3 py-1 rounded-full shadow ${routeColor(route).chip}`}>Ruta {route}</span>}
         {urg && <span className={`absolute top-12 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow ${URG[urg.level]}`}>{urg.label}</span>}
         <div className="absolute bottom-3 left-4 right-4 text-white">
-          <p className="text-sm opacity-80">{order.name}</p>
-          <h3 className="font-bold text-xl leading-tight truncate">{order.shipping_address.name}</h3>
-          <p className="text-sm opacity-90 truncate">{summary}</p>
+          <p className="text-sm opacity-80 mb-0.5">{order.name}</p>
+          {order.line_items.map((l) => (
+            <h3 key={l.id} className="font-extrabold text-2xl leading-tight drop-shadow">
+              {l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}
+            </h3>
+          ))}
         </div>
       </button>
 
@@ -54,6 +57,7 @@ export function OrderCard({ order, now, onOpen, onEdit, onAdvance, onDismiss, on
               ) : (
                 <span className="flex-1 text-center text-sm text-stone-400 py-2.5">{status === 'entregado' ? 'Completado ✓' : 'Cancelado'}</span>
               )}
+              <button onClick={onRoute} aria-label="Asignar ruta" title="Asignar ruta" className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200"><RouteIcon size={16} /></button>
               <button onClick={onEdit} aria-label="Editar" title="Editar" className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200"><Pencil size={16} /></button>
               <button onClick={onDismiss} aria-label="Descartar" title="Descartar" className="p-2.5 rounded-xl bg-stone-100 hover:bg-rose-100 hover:text-rose-700"><X size={16} /></button>
             </>

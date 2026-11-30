@@ -1,8 +1,8 @@
 import type { Order } from '../types/order'
+import { toISODate } from './format'
 
 // Names of the Shopify "note_attributes" our delivery app writes.
 export const ATTR = {
-  date: 'Fecha de entrega',
   slot: 'Franja horaria',
   message: 'Mensaje de tarjeta',
 } as const
@@ -11,10 +11,25 @@ export function attr(order: Order, name: string) {
   return order.note_attributes.find((a) => a.name === name)?.value ?? ''
 }
 
+const DELIVERY_TAG = /^entrega:\s*(\d{4}-\d{2}-\d{2})$/i
+
+/** Delivery date comes from the Shopify tag "Entrega: YYYY-MM-DD"; falls back to the order's creation date. */
+export function getDeliveryDate(order: Order): string {
+  for (const t of order.tags) {
+    const m = t.trim().match(DELIVERY_TAG)
+    if (m) return m[1]
+  }
+  return toISODate(new Date(order.created_at))
+}
+
+export function withDeliveryTag(tags: string[], date: string): string[] {
+  return [...tags.filter((t) => !DELIVERY_TAG.test(t.trim())), `Entrega: ${date}`]
+}
+
 export function getDeliveryInfo(order: Order) {
   const slot = attr(order, ATTR.slot) // "14:00-16:00"
   return {
-    date: attr(order, ATTR.date), // YYYY-MM-DD
+    date: getDeliveryDate(order), // YYYY-MM-DD
     slot,
     message: attr(order, ATTR.message),
   }

@@ -67,5 +67,5 @@ export interface Order {
 }
 
 export type OrderPatch = Partial<
-  Pick<Order, 'shipping_address' | 'note_attributes' | 'note'>
+  Pick<Order, 'shipping_address' | 'note_attributes' | 'note' | 'tags'>
 > & { board?: Partial<BoardState> }

@@ -52,8 +52,10 @@ export function useOrders() {
 
   const setStatus = (id: string, status: BoardStatus) =>
     apply(id, (o) => ({ ...o, board: { ...o.board, status } }), () => ordersApi.setStatus(id, status))
-  const update = (id: string, patch: OrderPatch) =>
-    apply(id, (o) => ({ ...o, ...patch, board: { ...o.board, ...patch.board } }) as Order, () => ordersApi.updateOrder(id, patch))
+  const update = (id: string, raw: OrderPatch) => {
+    const patch = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)) as OrderPatch
+    return apply(id, (o) => ({ ...o, ...patch, board: { ...o.board, ...patch.board } }) as Order, () => ordersApi.updateOrder(id, patch))
+  }
   const dismiss = (id: string) =>
     apply(id, (o) => ({ ...o, board: { ...o.board, dismissed: true } }), () => ordersApi.dismissOrder(id))
   const restore = (id: string) =>

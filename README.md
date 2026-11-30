@@ -16,7 +16,7 @@ Todo el acceso a datos pasa por `src/api/ordersApi.ts`. Con `VITE_USE_MOCKS=true
 con `VITE_USE_MOCKS=false` usa `httpAdapter` contra `VITE_API_URL` (backend Python).
 
 El tipo `Order` (`src/types/order.ts`) imita la Order de Shopify Admin. La fecha, franja y mensaje de tarjeta
-se leen de `note_attributes` (`Fecha de entrega`, `Franja horaria`, `Mensaje de tarjeta`; ver `src/lib/delivery.ts`).
+se leen de `note_attributes` (`Franja horaria`, `Mensaje de tarjeta`; la fecha sale del tag `Entrega: YYYY-MM-DD`, o de `created_at` si no existe; ver `src/lib/delivery.ts`).
 El estado del tablero (`board`) no existe en Shopify: el backend lo guarda en su propia BD (o tags/metafields).
 
 ### Contrato del backend (pendiente)
@@ -24,7 +24,7 @@ El estado del tablero (`board`) no existe en Shopify: el backend lo guarda en su
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
 | GET | `/orders` | – | `Order[]` |
-| PATCH | `/orders/:id` | `{ board?, shipping_address?, note_attributes?, note? }` | `Order` |
+| PATCH | `/orders/:id` | `{ board?, shipping_address?, note_attributes?, note?, tags? }` | `Order` |
 
 Webhooks de Shopify (`orders/create`, `orders/updated`) → backend los mapea a este formato. El front hace polling cada 20 s.
 Recuerda habilitar CORS para el dominio de Vercel en el backend.

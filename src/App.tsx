@@ -13,6 +13,9 @@ import { StatusTabs, type TabKey } from './components/StatusTabs'
 import { OrderGrid } from './components/OrderGrid'
 import { OrderDetail } from './components/OrderDetail'
 import { EditOrderModal } from './components/EditOrderModal'
+import { RouteModal } from './components/RouteModal'
+import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
+import { getRoute, withRouteTag } from './lib/routes'
 
 export default function App() {
   const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
@@ -22,6 +25,8 @@ export default function App() {
   const [date, setDate] = useState<DateFilter>('todas')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
+  const [routeId, setRouteId] = useState<string | null>(null)
+  const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
 
   useEffect(() => { if (error) toast.error(error) }, [error])
   useEffect(() => {
@@ -30,8 +35,8 @@ export default function App() {
 
   const dateKey = date === 'hoy' ? toISODate(new Date(now)) : date === 'manana' ? toISODate(new Date(now + 864e5)) : date
 
-  // Filters that apply to every tab (search + date), so tab counts stay consistent.
-  const base = useMemo(() => {
+  // Search + date filter (route chips count from this list).
+  const searched = useMemo(() => {
     const q = query.trim().toLowerCase()
     return orders.filter((o) => {
       if (date !== 'todas' && getDeliveryInfo(o).date !== dateKey) return false
@@ -40,6 +45,24 @@ export default function App() {
       return hay.includes(q)
     })
   }, [orders, query, date, dateKey])
+
+  const routeStats = useMemo(() => {
+    const counts: Record<number, number> = {}
+    let none = 0
+    for (const o of searched) {
+      if (o.board.dismissed) continue
+      const r = getRoute(o)
+      if (r == null) none++
+      else counts[r] = (counts[r] ?? 0) + 1
+    }
+    return { counts, none, routes: Object.keys(counts).map(Number).sort((a, b) => a - b) }
+  }, [searched])
+
+  // Applies to every tab, so tab counts stay consistent.
+  const base = useMemo(
+    () => searched.filter((o) => (routeFilter === 'todas' ? true : routeFilter === 'sin' ? getRoute(o) == null : getRoute(o) === routeFilter)),
+    [searched, routeFilter],
+  )
 
   const counts = useMemo(() => {
     const c: Record<TabKey, number> = { todos: 0, nuevo: 0, preparando: 0, listo: 0, en_camino: 0, entregado: 0, cancelado: 0, descartados: 0 }
@@ -59,6 +82,7 @@ export default function App() {
 
   const detail = orders.find((o) => o.id === detailId) ?? null
   const editing = orders.find((o) => o.id === editId) ?? null
+  const routing = orders.find((o) => o.id === routeId) ?? null
 
   const advance = (o: Order) => {
     const n = nextStatus(o.board.status)
@@ -75,13 +99,18 @@ export default function App() {
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
       <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
+      <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />
       <OrderGrid
         orders={visible} loading={loading} now={now}
         emptyTitle={tab === 'descartados' ? 'No hay pedidos descartados' : 'No hay pedidos aquí'}
-        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id) }}
+        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), route: (o) => setRouteId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id) }}
       />
       <AnimatePresence>
         {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}
+        {routing && (
+          <RouteModal key="route" order={routing} onClose={() => setRouteId(null)}
+            onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → Ruta ${r}`) }} />
+        )}
         {editing && (
           <EditOrderModal key="edit" order={editing} onClose={() => setEditId(null)}
             onSave={(patch) => { update(editing.id, patch); setEditId(null); toast.success(`${editing.name} actualizado`) }} />

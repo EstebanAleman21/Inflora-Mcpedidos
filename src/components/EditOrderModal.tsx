@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { BoardStatus, Order, OrderPatch } from '../types/order'
 import { STATUS_META } from '../lib/status'
-import { ATTR, getDeliveryInfo, setAttr } from '../lib/delivery'
+import { ATTR, getDeliveryInfo, setAttr, withDeliveryTag } from '../lib/delivery'
+import { ROUTE_CHOICES, getRoute, routeColor, withRouteTag } from '../lib/routes'
 import { Modal } from './Modal'
 
 const STATUSES: BoardStatus[] = ['nuevo', 'preparando', 'listo', 'en_camino', 'entregado', 'cancelado']
@@ -19,12 +20,17 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
   const [message, setMessage] = useState(d.message)
   const [addr, setAddr] = useState(order.shipping_address)
   const [notes, setNotes] = useState(order.board.internal_notes)
+  const [route, setRoute] = useState<number | null>(getRoute(order))
 
   const save = () => {
-    let attrs = setAttr(order.note_attributes, ATTR.date, date)
-    attrs = setAttr(attrs, ATTR.slot, slot)
+    let attrs = setAttr(order.note_attributes, ATTR.slot, slot)
     attrs = setAttr(attrs, ATTR.message, message)
-    onSave({ shipping_address: addr, note_attributes: attrs, board: { status, internal_notes: notes } })
+    let tags = order.tags
+    if (date !== d.date) tags = withDeliveryTag(tags, date)
+    if (route !== getRoute(order)) tags = withRouteTag(tags, route)
+    const patch: OrderPatch = { shipping_address: addr, note_attributes: attrs, board: { status, internal_notes: notes } }
+    if (tags !== order.tags) patch.tags = tags
+    onSave(patch)
   }
 
   return (
@@ -35,6 +41,15 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
           <div className="flex flex-wrap gap-2 mt-1">
             {STATUSES.map((s) => (
               <button type="button" key={s} onClick={() => setStatus(s)} className={`px-3 py-1.5 rounded-full text-sm font-medium border ${status === s ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-300 hover:bg-stone-100'}`}>{STATUS_META[s].label}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="text-sm font-medium text-stone-700">Ruta</span>
+          <div className="flex flex-wrap gap-2 mt-1">
+            <button type="button" onClick={() => setRoute(null)} className={`px-3 py-1.5 rounded-full text-sm font-medium border ${route == null ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-300'}`}>Sin ruta</button>
+            {ROUTE_CHOICES.map((n) => (
+              <button type="button" key={n} onClick={() => setRoute(n)} className={`w-9 h-9 rounded-full text-sm font-bold ${routeColor(n).chip} ${route === n ? 'ring-4 ring-stone-900/30' : 'opacity-80'}`}>{n}</button>
             ))}
           </div>
         </div>
