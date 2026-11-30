@@ -1,10 +1,10 @@
-import { Search, Flower2, Sparkles } from 'lucide-react'
+import { Search, Flower2, Sparkles, RefreshCw } from 'lucide-react'
 import { toISODate } from '../lib/format'
 
 export type DateFilter = 'todas' | 'hoy' | 'manana' | string // string = YYYY-MM-DD
 
-export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate }: {
-  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean
+export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing }: {
+  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean
 }) {
   const chip = (key: DateFilter, label: string) => (
     <button key={key} onClick={() => onDate(key)} className={`px-3 py-1.5 rounded-full text-sm font-medium ${date === key ? 'bg-brand-700 text-white' : 'bg-white text-stone-700 hover:bg-stone-200'}`}>{label}</button>
@@ -24,6 +24,9 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
               <Sparkles size={14} /> Pedido demo
             </button>
           )}
+          <button onClick={onRefresh} disabled={refreshing} title="Traer pedidos nuevos de Shopify" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 disabled:opacity-60 shadow-sm">
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {refreshing ? 'Actualizando…' : 'Actualizar'}
+          </button>
           <time className="tabular-nums font-semibold text-stone-700 text-lg">
             {new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }).format(now)}
           </time>

@@ -22,7 +22,7 @@ import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag } from './lib/routes'
 
 export default function App() {
-  const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
+  const { orders, loading, error, refreshing, refreshNow, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
   const now = useNow()
   const [tab, setTab] = useState<TabKey>('todos')
   const [query, setQuery] = useState('')
@@ -120,7 +120,7 @@ export default function App() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
-      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
+      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
       {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
       {tab === 'fila' ? (

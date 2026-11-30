@@ -3,7 +3,8 @@ import { mockAdapter } from './mockAdapter'
 import { httpAdapter } from './httpAdapter'
 
 export interface OrdersApi {
-  listOrders(): Promise<Order[]>
+  /** sync=true asks the backend to pull fresh data from Shopify first (Refresh button). */
+  listOrders(opts?: { sync?: boolean }): Promise<Order[]>
   updateOrder(id: string, patch: OrderPatch): Promise<Order>
   setStatus(id: string, status: BoardStatus): Promise<Order>
   dismissOrder(id: string): Promise<Order>

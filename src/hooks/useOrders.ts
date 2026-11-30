@@ -15,10 +15,12 @@ export function useOrders() {
   const version = useRef(0)
   const inflight = useRef(0)
 
-  const refresh = useCallback(async () => {
+  const [refreshing, setRefreshing] = useState(false)
+
+  const refresh = useCallback(async (sync = false) => {
     const v = version.current
     try {
-      const list = await ordersApi.listOrders()
+      const list = await ordersApi.listOrders({ sync })
       if (v !== version.current || inflight.current > 0) return
       if (known.current) {
         const fresh = list.find((o) => !known.current!.has(o.id) && o.board.status === 'nuevo')
@@ -36,7 +38,7 @@ export function useOrders() {
 
   useEffect(() => {
     refresh()
-    const t = setInterval(refresh, POLL_MS)
+    const t = setInterval(() => refresh(), POLL_MS)
     return () => clearInterval(t)
   }, [refresh])
 
@@ -73,7 +75,16 @@ export function useOrders() {
   const restore = (id: string) =>
     apply(id, (o) => ({ ...o, board: { ...o.board, dismissed: false } }), () => ordersApi.restoreOrder(id))
 
+  /** Refresh button: forces a Shopify sync on the backend, then reloads the list. */
+  const refreshNow = async () => {
+    setRefreshing(true)
+    try {
+      await refresh(true)
+      return true
+    } finally { setRefreshing(false) }
+  }
+
   const simulate = async () => { await ordersApi.simulateIncoming?.(); await refresh() }
 
-  return { orders, loading, error, refresh, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming: () => setIncoming(null) }
+  return { orders, loading, error, refreshing, refreshNow, refresh, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming: () => setIncoming(null) }
 }

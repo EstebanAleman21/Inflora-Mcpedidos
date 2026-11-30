@@ -16,7 +16,7 @@ const patch = (id: string, body: unknown) =>
   req<Order>(`/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) })
 
 export const httpAdapter: OrdersApi = {
-  listOrders: () => req<Order[]>('/orders'),
+  listOrders: (opts) => req<Order[]>(opts?.sync ? '/orders?sync=true' : '/orders'),
   updateOrder: (id, p) => patch(id, p),
   setStatus: (id, status) => patch(id, { board: { status } }),
   dismissOrder: (id) => patch(id, { board: { dismissed: true } }),
