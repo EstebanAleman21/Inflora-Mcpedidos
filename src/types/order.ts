@@ -46,6 +46,8 @@ export interface BoardState {
   dismissed: boolean
   internal_notes: string
   updated_at: string
+  /** Manual ordering (drag & drop). Unset = ordered by created_at. Higher = nearer the top. */
+  sort_key?: number
   /** ISO timestamp of each status change, for the timeline */
   history: { status: BoardStatus; at: string }[]
 }

@@ -9,13 +9,14 @@ import { nextStatus, STATUS_META } from './lib/status'
 import { getDeliveryInfo } from './lib/delivery'
 import { toISODate } from './lib/format'
 import { Header, type DateFilter } from './components/Header'
-import { StatusTabs, DRAG_TYPE, type TabKey } from './components/StatusTabs'
+import { StatusTabs, type TabKey } from './components/StatusTabs'
 import { OrderGrid } from './components/OrderGrid'
 import { OrderDetail } from './components/OrderDetail'
 import { EditOrderModal } from './components/EditOrderModal'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
-import { getRoute, withRouteTag, ROUTE_CHOICES } from './lib/routes'
+import { getRoute, withRouteTag } from './lib/routes'
+import { sortKey } from './lib/dnd'
 
 export default function App() {
   const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
@@ -26,19 +27,9 @@ export default function App() {
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
   const [routeId, setRouteId] = useState<string | null>(null)
-  const [dragging, setDragging] = useState(false)
   const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
 
   useEffect(() => { if (error) toast.error(error) }, [error])
-  // While a card is being dragged, reveal every route as a drop target.
-  useEffect(() => {
-    const start = (e: DragEvent) => setDragging(!!e.dataTransfer?.types.includes(DRAG_TYPE))
-    const end = () => setDragging(false)
-    document.addEventListener('dragstart', start)
-    document.addEventListener('dragend', end)
-    document.addEventListener('drop', end)
-    return () => { document.removeEventListener('dragstart', start); document.removeEventListener('dragend', end); document.removeEventListener('drop', end) }
-  }, [])
   useEffect(() => {
     if (incoming) { toast(`🌸 Nuevo pedido ${incoming.name}`, { description: incoming.shipping_address.name }); clearIncoming() }
   }, [incoming, clearIncoming])
@@ -85,8 +76,8 @@ export default function App() {
 
   const visible = useMemo(() => {
     const list = base.filter((o) => (tab === 'descartados' ? o.board.dismissed : !o.board.dismissed && (tab === 'todos' || o.board.status === tab)))
-    // Newest orders first.
-    return [...list].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    // Newest first by default; dragging a card sets its own sort_key.
+    return [...list].sort((a, b) => sortKey(b) - sortKey(a))
   }, [base, tab])
 
   const detail = orders.find((o) => o.id === detailId) ?? null
@@ -99,18 +90,19 @@ export default function App() {
     setStatus(o.id, n)
     toast.success(`${o.name} → ${STATUS_META[n].label}`)
   }
-  const dropOnTab = (key: TabKey, id: string) => {
-    const o = orders.find((x) => x.id === id)
-    if (!o || key === 'todos') return
-    if (key === 'descartados') { if (!o.board.dismissed) doDismiss(o); return }
-    if (o.board.dismissed) restore(o.id)
-    if (o.board.status !== key) { setStatus(o.id, key); toast.success(`${o.name} → ${STATUS_META[key].label}`) }
-  }
-  const dropOnRoute = (route: number | null, id: string) => {
-    const o = orders.find((x) => x.id === id)
-    if (!o || getRoute(o) === route) return
-    update(o.id, { tags: withRouteTag(o.tags, route) })
-    toast.success(route == null ? `${o.name} sin ruta` : `${o.name} → Ruta ${route}`)
+  /** Move `dragId` before/after `targetId` in the visible list by picking a sort_key between its new neighbours. */
+  const reorder = (dragId: string, targetId: string, before: boolean) => {
+    if (dragId === targetId) return
+    const dragged = orders.find((o) => o.id === dragId)
+    const list = visible.filter((o) => o.id !== dragId)
+    const i = list.findIndex((o) => o.id === targetId)
+    if (!dragged || i < 0) return
+    const GAP = 3600000
+    const target = list[i]
+    const above = before ? list[i - 1] : target // larger key
+    const below = before ? target : list[i + 1]   // smaller key
+    const key = above && below ? (sortKey(above) + sortKey(below)) / 2 : above ? sortKey(above) - GAP : sortKey(below!) + GAP
+    update(dragId, { board: { sort_key: key } })
   }
   const doDismiss = (o: Order) => {
     dismiss(o.id)
@@ -120,12 +112,12 @@ export default function App() {
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
       <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
-      <StatusTabs active={tab} counts={counts} onChange={setTab} onDropOrder={dropOnTab} />
-      <RouteFilter value={routeFilter} routes={dragging ? Array.from(new Set([...ROUTE_CHOICES, ...routeStats.routes])).sort((a, b) => a - b) : routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} onDropOrder={dropOnRoute} />
+      <StatusTabs active={tab} counts={counts} onChange={setTab} />
+      <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />
       <OrderGrid
         orders={visible} loading={loading} now={now}
         emptyTitle={tab === 'descartados' ? 'No hay pedidos descartados' : 'No hay pedidos aquí'}
-        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), route: (o) => setRouteId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id) }}
+        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), route: (o) => setRouteId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id), reorder }}
       />
       <AnimatePresence>
         {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}

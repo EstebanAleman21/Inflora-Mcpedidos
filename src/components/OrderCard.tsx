@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { DRAG_TYPE } from '../lib/dnd'
 import { motion } from 'framer-motion'
 import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon } from 'lucide-react'
 import type { Order } from '../types/order'
@@ -10,22 +11,41 @@ import { getRoute, routeColor } from '../lib/routes'
 
 const URG = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', late: 'bg-rose-600 text-white' }
 
-export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDismiss, onRestore }: {
+export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDismiss, onRestore, onReorder }: {
   order: Order; now: number
-  onOpen: () => void; onEdit: () => void; onRoute: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void
+  onOpen: () => void; onEdit: () => void; onRoute: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void; onReorder: (dragId: string, before: boolean) => void
 }) {
   const { status, dismissed } = order.board
   const ref = useRef<HTMLElement>(null)
-  // Native HTML5 drag (framer-motion's own onDragStart is pointer-based, so we attach the DOM listener directly).
+  const [drop, setDrop] = useState<'before' | 'after' | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const onReorderRef = useRef(onReorder)
+  onReorderRef.current = onReorder
+  // Native HTML5 drag & drop (framer-motion's own drag props are pointer-based, so we attach DOM listeners directly).
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    const side = (e: DragEvent): 'before' | 'after' => { const r = el.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'before' : 'after' }
     const start = (e: DragEvent) => {
-      e.dataTransfer?.setData('application/x-inflora-order', order.id)
+      e.dataTransfer?.setData(DRAG_TYPE, order.id)
       if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+      setDragging(true)
     }
-    el.addEventListener('dragstart', start)
-    return () => el.removeEventListener('dragstart', start)
+    const end = () => setDragging(false)
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes(DRAG_TYPE)) { e.preventDefault(); setDrop(side(e)) } }
+    const leave = () => setDrop(null)
+    const dropped = (e: DragEvent) => {
+      e.preventDefault()
+      setDrop(null)
+      const id = e.dataTransfer?.getData(DRAG_TYPE)
+      if (id) onReorderRef.current(id, side(e) === 'before')
+    }
+    el.addEventListener('dragstart', start); el.addEventListener('dragend', end)
+    el.addEventListener('dragover', over); el.addEventListener('dragleave', leave); el.addEventListener('drop', dropped)
+    return () => {
+      el.removeEventListener('dragstart', start); el.removeEventListener('dragend', end)
+      el.removeEventListener('dragover', over); el.removeEventListener('dragleave', leave); el.removeEventListener('drop', dropped)
+    }
   }, [order.id])
   const meta = STATUS_META[status]
   const next = nextStatus(status)
@@ -37,7 +57,8 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onAdvance, onDi
 
   return (
     <motion.article ref={ref} draggable layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-      className={`bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col cursor-grab active:cursor-grabbing ${dismissed ? 'opacity-70' : ''}`}>
+      className={`bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col cursor-grab active:cursor-grabbing ${dismissed || dragging ? 'opacity-50' : ''}`}
+      style={drop ? { boxShadow: `${drop === 'before' ? '-8px' : '8px'} 0 0 0 var(--color-brand-600)` } : undefined}>
       <button onClick={onOpen} className="relative block text-left" aria-label={`Ver pedido ${order.name}`}>
         <ProductImage src={first?.image_url} alt={first?.title ?? 'Pedido'} className="w-full aspect-[4/5]" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
