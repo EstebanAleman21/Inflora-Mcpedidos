@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon, ListPlus, ListChecks } from 'lucide-react'
 import type { Order } from '../types/order'
 import { STATUS_META, nextStatus } from '../lib/status'
-import { dateLabel } from '../lib/format'
+import { dateLabel, variantLabel } from '../lib/format'
 import { getDeliveryInfo, urgency } from '../lib/delivery'
 import { ProductImage } from './ProductImage'
 import { getRoute, routeColor } from '../lib/routes'
@@ -34,9 +34,12 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onLine, linePos
         <div className="absolute bottom-3 left-4 right-4 text-white">
           <p className="text-sm opacity-80 mb-0.5">{order.name}</p>
           {order.line_items.map((l) => (
-            <h3 key={l.id} className="font-extrabold text-2xl leading-tight drop-shadow">
-              {l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}
-            </h3>
+            <div key={l.id}>
+              <h3 className="font-extrabold text-2xl leading-tight drop-shadow">
+                {l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}
+              </h3>
+              {variantLabel(l) && <p className="text-lg font-semibold text-brand-100 leading-tight drop-shadow">{variantLabel(l)}</p>}
+            </div>
           ))}
         </div>
       </button>

@@ -5,7 +5,7 @@ import type { LineSettings } from '../lib/line'
 import { STATUS_META, nextStatus } from '../lib/status'
 import { getRoute, routeColor } from '../lib/routes'
 import { getDeliveryInfo } from '../lib/delivery'
-import { dateLabel } from '../lib/format'
+import { dateLabel, variantLabel } from '../lib/format'
 import { ProductImage } from './ProductImage'
 import { EmptyState } from './EmptyState'
 
@@ -58,7 +58,12 @@ export function LineView({ line, settings, onSettings, onStart, onMove, onRemove
                   <span className={`absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_META[o.board.status].badge}`}>{STATUS_META[o.board.status].label}</span>
                   <div className="absolute bottom-3 left-4 right-4 text-white">
                     <p className="text-sm opacity-80 mb-0.5">{o.name}{route != null && ` · Ruta ${route}`}{d.date && ` · ${dateLabel(d.date)}`}</p>
-                    {o.line_items.map((l) => <h3 key={l.id} className="font-extrabold text-2xl leading-tight drop-shadow">{l.quantity > 1 && `${l.quantity}× `}{l.title}</h3>)}
+                    {o.line_items.map((l) => (
+                      <div key={l.id}>
+                        <h3 className="font-extrabold text-2xl leading-tight drop-shadow">{l.quantity > 1 && `${l.quantity}× `}{l.title}</h3>
+                        {variantLabel(l) && <p className="text-lg font-semibold text-brand-100 leading-tight drop-shadow">{variantLabel(l)}</p>}
+                      </div>
+                    ))}
                   </div>
                 </button>
                 <div className="p-3 flex items-center gap-2">

@@ -25,3 +25,9 @@ export function toISODate(d: Date) {
 export function waLink(phone: string) {
   return `https://wa.me/${phone.replace(/\D/g, '')}`
 }
+
+/** Variant name (e.g. "Grande · Rojo"). Shopify uses "Default Title" for products without variants. */
+export function variantLabel(l: { variant_title?: string | null }) {
+  const v = (l.variant_title ?? '').trim()
+  return v && v.toLowerCase() !== 'default title' ? v : ''
+}

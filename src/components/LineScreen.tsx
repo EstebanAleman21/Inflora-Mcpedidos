@@ -4,12 +4,13 @@ import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
 import type { Order } from '../types/order'
 import type { LineSettings } from '../lib/line'
 import { getRoute, routeColor } from '../lib/routes'
-import { dateLabel } from '../lib/format'
+import { dateLabel, variantLabel } from '../lib/format'
 import { getDeliveryInfo } from '../lib/delivery'
 import { ProductImage } from './ProductImage'
 
 // Title size by how many cards share the screen.
 const TITLE = { 1: 'text-6xl', 2: 'text-5xl', 3: 'text-4xl' } as const
+const VARIANT = { 1: 'text-4xl', 2: 'text-3xl', 3: 'text-2xl' } as const
 
 export function LineScreen({ line, settings, onSettings, onClose }: {
   line: Order[]; settings: LineSettings; onSettings: (p: Partial<LineSettings>) => void; onClose: () => void
@@ -95,7 +96,10 @@ export function LineScreen({ line, settings, onSettings, onClose }: {
                   <div className="absolute bottom-6 left-7 right-7">
                     <p className="text-xl opacity-80 mb-2">{o.name}{d.date && ` · ${dateLabel(d.date)}`}{d.slot && ` · ${d.slot}`}</p>
                     {o.line_items.map((l) => (
-                      <h2 key={l.id} className={`${TITLE[per]} font-extrabold leading-tight drop-shadow-lg`}>{l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}</h2>
+                      <div key={l.id}>
+                        <h2 className={`${TITLE[per]} font-extrabold leading-tight drop-shadow-lg`}>{l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}</h2>
+                        {variantLabel(l) && <p className={`${VARIANT[per]} font-semibold text-brand-100 leading-tight drop-shadow-lg`}>{variantLabel(l)}</p>}
+                      </div>
                     ))}
                   </div>
                 </article>

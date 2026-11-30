@@ -2,6 +2,7 @@ import { MapPin, StickyNote } from 'lucide-react'
 import type { Order } from '../types/order'
 import { STATUS_META, nextStatus } from '../lib/status'
 import { getRoute, routeColor } from '../lib/routes'
+import { variantLabel } from '../lib/format'
 import { Modal } from './Modal'
 import { ProductImage } from './ProductImage'
 
@@ -21,7 +22,10 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Orde
           {order.line_items.map((l) => (
             <div key={l.id} className="flex gap-3 items-center">
               <ProductImage src={l.image_url ?? ''} alt={l.title} className="w-24 h-24 rounded-xl shrink-0" />
-              <p className="flex-1 min-w-0 text-lg font-bold leading-tight">{l.quantity > 1 && `${l.quantity}× `}{l.title}</p>
+              <div className="flex-1 min-w-0">
+                <p className="text-lg font-bold leading-tight">{l.quantity > 1 && `${l.quantity}× `}{l.title}</p>
+                {variantLabel(l) && <p className="text-base text-brand-700 font-semibold">{variantLabel(l)}</p>}
+              </div>
             </div>
           ))}
         </section>
