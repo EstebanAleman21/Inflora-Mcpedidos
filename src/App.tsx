@@ -75,9 +75,8 @@ export default function App() {
 
   const visible = useMemo(() => {
     const list = base.filter((o) => (tab === 'descartados' ? o.board.dismissed : !o.board.dismissed && (tab === 'todos' || o.board.status === tab)))
-    // Oldest open orders first (kitchen-screen order); finished ones sink.
-    const done = (o: Order) => (o.board.status === 'entregado' || o.board.status === 'cancelado' ? 1 : 0)
-    return [...list].sort((a, b) => done(a) - done(b) || a.created_at.localeCompare(b.created_at))
+    // Newest orders first.
+    return [...list].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   }, [base, tab])
 
   const detail = orders.find((o) => o.id === detailId) ?? null
