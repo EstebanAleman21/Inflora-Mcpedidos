@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand-50: #f7f8ec;
+  --color-brand-100: #eceed2;
+  --color-brand-500: #8a9a3e;
+  --color-brand-600: #6b7d2c;
+  --color-brand-700: #556b2f;
+}
+
+body { @apply bg-stone-100 text-stone-900 antialiased; }

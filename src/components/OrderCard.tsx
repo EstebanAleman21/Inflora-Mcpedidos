@@ -1,0 +1,65 @@
+import { motion } from 'framer-motion'
+import { Pencil, X, ArrowRight, CalendarDays, Undo2 } from 'lucide-react'
+import type { Order } from '../types/order'
+import { STATUS_META, nextStatus } from '../lib/status'
+import { dateLabel } from '../lib/format'
+import { getDeliveryInfo, urgency } from '../lib/delivery'
+import { ProductImage } from './ProductImage'
+
+const URG = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', late: 'bg-rose-600 text-white' }
+
+export function OrderCard({ order, now, onOpen, onEdit, onAdvance, onDismiss, onRestore }: {
+  order: Order; now: number
+  onOpen: () => void; onEdit: () => void; onAdvance: () => void; onDismiss: () => void; onRestore: () => void
+}) {
+  const { status, dismissed } = order.board
+  const meta = STATUS_META[status]
+  const next = nextStatus(status)
+  const d = getDeliveryInfo(order)
+  const open = status !== 'entregado' && status !== 'cancelado'
+  const urg = open ? urgency(order, now) : null
+  const first = order.line_items[0]
+  const extra = order.line_items.length - 1
+  const summary = order.line_items.map((l) => `${l.quantity}× ${l.title}`).join(', ')
+
+  return (
+    <motion.article layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+      className={`bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col ${dismissed ? 'opacity-70' : ''}`}>
+      <button onClick={onOpen} className="relative block text-left" aria-label={`Ver pedido ${order.name}`}>
+        <ProductImage src={first?.image_url} alt={first?.title ?? 'Pedido'} className="w-full aspect-[4/5]" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
+        <span className={`absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full ${meta.badge}`}>{meta.label}</span>
+        {extra > 0 && <span className="absolute top-3 right-3 text-xs font-semibold px-2 py-1 rounded-full bg-stone-900/80 text-white">+{extra}</span>}
+        {urg && <span className={`absolute top-12 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow ${URG[urg.level]}`}>{urg.label}</span>}
+        <div className="absolute bottom-3 left-4 right-4 text-white">
+          <p className="text-sm opacity-80">{order.name}</p>
+          <h3 className="font-bold text-xl leading-tight truncate">{order.shipping_address.name}</h3>
+          <p className="text-sm opacity-90 truncate">{summary}</p>
+        </div>
+      </button>
+
+      <div className="p-3 flex flex-col gap-2.5">
+        <p className="flex items-center gap-1.5 text-sm text-stone-700">
+          <CalendarDays size={14} className="shrink-0 text-stone-400" />
+          {d.date ? dateLabel(d.date) : 'Sin fecha'}{d.slot && ` · ${d.slot}`}
+          {order.financial_status !== 'paid' && <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">Pago pendiente</span>}
+        </p>
+        <div className="flex items-center gap-2">
+          {dismissed ? (
+            <button onClick={onRestore} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-stone-900 text-white font-medium hover:bg-stone-700"><Undo2 size={16} /> Restaurar</button>
+          ) : (
+            <>
+              {next ? (
+                <button onClick={onAdvance} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-brand-700 text-white font-medium hover:bg-brand-600 active:scale-[.98]">{meta.action} <ArrowRight size={16} /></button>
+              ) : (
+                <span className="flex-1 text-center text-sm text-stone-400 py-2.5">{status === 'entregado' ? 'Completado ✓' : 'Cancelado'}</span>
+              )}
+              <button onClick={onEdit} aria-label="Editar" title="Editar" className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200"><Pencil size={16} /></button>
+              <button onClick={onDismiss} aria-label="Descartar" title="Descartar" className="p-2.5 rounded-xl bg-stone-100 hover:bg-rose-100 hover:text-rose-700"><X size={16} /></button>
+            </>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  )
+}

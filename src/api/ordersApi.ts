@@ -1,0 +1,16 @@
+import type { Order, OrderPatch, BoardStatus } from '../types/order'
+import { mockAdapter } from './mockAdapter'
+import { httpAdapter } from './httpAdapter'
+
+export interface OrdersApi {
+  listOrders(): Promise<Order[]>
+  updateOrder(id: string, patch: OrderPatch): Promise<Order>
+  setStatus(id: string, status: BoardStatus): Promise<Order>
+  dismissOrder(id: string): Promise<Order>
+  restoreOrder(id: string): Promise<Order>
+  /** Mock only: simulate a Shopify order arriving. */
+  simulateIncoming?(): Promise<Order>
+}
+
+export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
+export const ordersApi: OrdersApi = USE_MOCKS ? mockAdapter : httpAdapter

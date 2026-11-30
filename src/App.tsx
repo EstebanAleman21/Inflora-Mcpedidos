@@ -1,0 +1,93 @@
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { Toaster, toast } from 'sonner'
+import type { Order } from './types/order'
+import { useOrders } from './hooks/useOrders'
+import { useNow } from './hooks/useNow'
+import { USE_MOCKS } from './api/ordersApi'
+import { nextStatus, STATUS_META } from './lib/status'
+import { getDeliveryInfo } from './lib/delivery'
+import { toISODate } from './lib/format'
+import { Header, type DateFilter } from './components/Header'
+import { StatusTabs, type TabKey } from './components/StatusTabs'
+import { OrderGrid } from './components/OrderGrid'
+import { OrderDetail } from './components/OrderDetail'
+import { EditOrderModal } from './components/EditOrderModal'
+
+export default function App() {
+  const { orders, loading, error, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
+  const now = useNow()
+  const [tab, setTab] = useState<TabKey>('todos')
+  const [query, setQuery] = useState('')
+  const [date, setDate] = useState<DateFilter>('todas')
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [editId, setEditId] = useState<string | null>(null)
+
+  useEffect(() => { if (error) toast.error(error) }, [error])
+  useEffect(() => {
+    if (incoming) { toast(`🌸 Nuevo pedido ${incoming.name}`, { description: incoming.shipping_address.name }); clearIncoming() }
+  }, [incoming, clearIncoming])
+
+  const dateKey = date === 'hoy' ? toISODate(new Date(now)) : date === 'manana' ? toISODate(new Date(now + 864e5)) : date
+
+  // Filters that apply to every tab (search + date), so tab counts stay consistent.
+  const base = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return orders.filter((o) => {
+      if (date !== 'todas' && getDeliveryInfo(o).date !== dateKey) return false
+      if (!q) return true
+      const hay = `${o.name} ${o.customer.first_name} ${o.customer.last_name} ${o.shipping_address.name} ${o.shipping_address.city}`.toLowerCase()
+      return hay.includes(q)
+    })
+  }, [orders, query, date, dateKey])
+
+  const counts = useMemo(() => {
+    const c: Record<TabKey, number> = { todos: 0, nuevo: 0, preparando: 0, listo: 0, en_camino: 0, entregado: 0, cancelado: 0, descartados: 0 }
+    for (const o of base) {
+      if (o.board.dismissed) c.descartados++
+      else { c.todos++; c[o.board.status]++ }
+    }
+    return c
+  }, [base])
+
+  const visible = useMemo(() => {
+    const list = base.filter((o) => (tab === 'descartados' ? o.board.dismissed : !o.board.dismissed && (tab === 'todos' || o.board.status === tab)))
+    // Oldest open orders first (kitchen-screen order); finished ones sink.
+    const done = (o: Order) => (o.board.status === 'entregado' || o.board.status === 'cancelado' ? 1 : 0)
+    return [...list].sort((a, b) => done(a) - done(b) || a.created_at.localeCompare(b.created_at))
+  }, [base, tab])
+
+  const detail = orders.find((o) => o.id === detailId) ?? null
+  const editing = orders.find((o) => o.id === editId) ?? null
+
+  const advance = (o: Order) => {
+    const n = nextStatus(o.board.status)
+    if (!n) return
+    setStatus(o.id, n)
+    toast.success(`${o.name} → ${STATUS_META[n].label}`)
+  }
+  const doDismiss = (o: Order) => {
+    dismiss(o.id)
+    toast(`${o.name} descartado`, { action: { label: 'Deshacer', onClick: () => restore(o.id) } })
+  }
+
+  return (
+    <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
+      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} />
+      <StatusTabs active={tab} counts={counts} onChange={setTab} />
+      <OrderGrid
+        orders={visible} loading={loading} now={now}
+        emptyTitle={tab === 'descartados' ? 'No hay pedidos descartados' : 'No hay pedidos aquí'}
+        handlers={{ open: (o) => setDetailId(o.id), edit: (o) => setEditId(o.id), advance, dismiss: doDismiss, restore: (o) => restore(o.id) }}
+      />
+      <AnimatePresence>
+        {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}
+        {editing && (
+          <EditOrderModal key="edit" order={editing} onClose={() => setEditId(null)}
+            onSave={(patch) => { update(editing.id, patch); setEditId(null); toast.success(`${editing.name} actualizado`) }} />
+        )}
+      </AnimatePresence>
+      <Toaster position="bottom-right" richColors />
+    </div>
+  )
+}
