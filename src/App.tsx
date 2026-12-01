@@ -124,7 +124,7 @@ export default function App() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
-      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'hoy' ? 'Hoy' : date === 'manana' ? 'Mañana' : date === 'todas' ? 'Todas las fechas' : date} · ${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
+      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${dateKey}T12:00:00`))} ·${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
       {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
       {tab === 'fila' ? (
