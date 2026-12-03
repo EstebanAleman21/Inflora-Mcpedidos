@@ -1,10 +1,10 @@
-import { Search, Flower2, Sparkles, RefreshCw, FileDown, Settings } from 'lucide-react'
+import { Search, Flower2, Sparkles, RefreshCw, FileDown, Settings, Printer } from 'lucide-react'
 import { toISODate } from '../lib/format'
 
 export type DateFilter = 'todas' | 'hoy' | 'manana' | string // string = YYYY-MM-DD
 
-export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing, onExportPdf, exportCount, onSettings }: {
-  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean; onExportPdf: () => void; exportCount: number; onSettings: () => void
+export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing, onExportPdf, exportCount, onSettings, onPrintCards, pendingCards }: {
+  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean; onExportPdf: () => void; exportCount: number; onSettings: () => void; onPrintCards: () => void; pendingCards: number
 }) {
   const chip = (key: DateFilter, label: string) => (
     <button key={key} onClick={() => onDate(key)} className={`px-3 py-1.5 rounded-full text-sm font-medium ${date === key ? 'bg-brand-700 text-white' : 'bg-white text-stone-700 hover:bg-stone-200'}`}>{label}</button>
@@ -26,6 +26,9 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
           )}
           <button onClick={onRefresh} disabled={refreshing} title="Traer pedidos nuevos de Shopify" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 disabled:opacity-60 shadow-sm">
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {refreshing ? 'Actualizando…' : 'Actualizar'}
+          </button>
+          <button onClick={onPrintCards} title="Imprimir tarjetas del día, de una ruta o seleccionadas" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 shadow-sm">
+            <Printer size={14} /> Tarjetas{pendingCards > 0 && <span className="ml-0.5 text-xs font-bold px-1.5 rounded-full bg-amber-100 text-amber-800">{pendingCards}</span>}
           </button>
           <button onClick={onExportPdf} disabled={exportCount === 0} title="Exportar los pedidos que se ven a PDF" className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-white text-stone-700 hover:bg-stone-200 disabled:opacity-60 shadow-sm">
             <FileDown size={14} /> PDF ({exportCount})

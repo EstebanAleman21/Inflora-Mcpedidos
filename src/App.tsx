@@ -24,6 +24,9 @@ import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag, routeLabel, type Route } from './lib/routes'
 
 import { exportOrdersPdf } from './lib/exportPdf'
+import { PrintPickerModal } from './components/PrintPickerModal'
+import { PrintCardsFlow, type CardJob } from './components/PrintCardsFlow'
+import { isCardPrinted, sortForPrinting } from './lib/cards'
 
 const STATUS_TAB_LABEL: Record<string, string> = { todos: 'Todos', descartados: 'Descartados', fila: 'Fila', ...Object.fromEntries(Object.entries(STATUS_META).map(([k, v]) => [k, v.label])) }
 
@@ -40,6 +43,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [routeId, setRouteId] = useState<string | null>(null)
   const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
+  const [pickingCards, setPickingCards] = useState(false)
+  const [cardJobs, setCardJobs] = useState<CardJob[] | null>(null)
 
   useEffect(() => { if (error) toast.error(error) }, [error])
   useEffect(() => {
@@ -135,6 +140,12 @@ export default function App() {
     update(other.order.id, linePosPatch(other.order, other.item, e.pos))
   }
 
+  // Cards for the selected delivery date (search box applies; route chips don't, the picker has its own).
+  const printable = useMemo(() => searched.filter((o) => !o.board.dismissed && o.board.status !== 'cancelado'), [searched])
+  const pendingCards = printable.filter((o) => !isCardPrinted(o)).length
+  const dayLabel = date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${dateKey}T12:00:00`))
+  const markCard = (o: Order, printed: boolean) => update(o.id, { board: { card_printed_at: printed ? new Date().toISOString() : '' } })
+
   const doDismiss = (o: Order) => {
     dismiss(o.id)
     toast(`${o.name} descartado`, { action: { label: 'Deshacer', onClick: () => restore(o.id) } })
@@ -142,7 +153,7 @@ export default function App() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
-      <Header onSettings={() => setSettingsOpen(true)} now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${dateKey}T12:00:00`))} ·${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
+      <Header onSettings={() => setSettingsOpen(true)} now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} onPrintCards={() => setPickingCards(true)} pendingCards={pendingCards} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${dateKey}T12:00:00`))} ·${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
       {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
       {tab === 'fila' ? (
@@ -157,11 +168,19 @@ export default function App() {
       )}
       {fullscreen && <LineScreen line={line} settings={lineSettings} onSettings={setLineSettings} onClose={() => setFullscreen(false)} />}
       <AnimatePresence>
-        {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={(li) => advance(detail, li)} />}
+        {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={(li) => advance(detail, li)} onCardPrinted={(p) => { markCard(detail, p); if (!p) toast(`${detail.name}: tarjeta marcada sin imprimir`) }} />}
         {settingsOpen && <SettingsModal key="settings" onClose={() => setSettingsOpen(false)} onBackfill={backfillAll} />}
         {routing && (
           <RouteModal key="route" order={routing} onClose={() => setRouteId(null)}
             onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → ${routeLabel(r)}`) }} />
+        )}
+        {pickingCards && !cardJobs && (
+          <PrintPickerModal key="pick-cards" orders={printable} dayLabel={dayLabel} onClose={() => setPickingCards(false)}
+            onStart={(list) => setCardJobs(sortForPrinting(list).map((o) => ({ orderId: o.id })))} />
+        )}
+        {cardJobs && (
+          <PrintCardsFlow key="print-cards" jobs={cardJobs} orders={orders} onPrinted={(o) => markCard(o, true)}
+            onClose={() => { setCardJobs(null); setPickingCards(false) }} />
         )}
         {editing && (
           <EditOrderModal key="edit" order={editing} onClose={() => setEditId(null)}
