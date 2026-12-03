@@ -5,7 +5,7 @@ import { STATUS_META, nextStatus } from '../lib/status'
 import { dateLabel, variantLabel } from '../lib/format'
 import { getDeliveryInfo, urgency } from '../lib/delivery'
 import { ProductImage } from './ProductImage'
-import { getRoute, routeColor } from '../lib/routes'
+import { getRoute, routeColor, routeLabel } from '../lib/routes'
 
 const URG = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', late: 'bg-rose-600 text-white' }
 
@@ -29,7 +29,7 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onLine, linePos
         <ProductImage src={first?.image_url} alt={first?.title ?? 'Pedido'} className="w-full aspect-[4/5]" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
         <span className={`absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full ${meta.badge}`}>{meta.label}</span>
-        {route != null && <span className={`absolute top-3 right-3 text-sm font-bold px-3 py-1 rounded-full shadow ${routeColor(route).chip}`}>Ruta {route}</span>}
+        {route != null && <span className={`absolute top-3 right-3 text-sm font-bold px-3 py-1 rounded-full shadow ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
         {urg && <span className={`absolute top-12 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow ${URG[urg.level]}`}>{urg.label}</span>}
         <div className="absolute bottom-3 left-4 right-4 text-white">
           <p className="text-sm opacity-80 mb-0.5">{order.name}</p>

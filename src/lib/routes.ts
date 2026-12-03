@@ -1,20 +1,26 @@
-// Routes are stored as a Shopify tag: "Ruta: 1", "Ruta: 2"...
+// Routes are stored as a Shopify tag: "Ruta: 1", "Ruta: 2"... or "Ruta: Pickup"
+// (customer collects the order instead of a driver delivering it).
 // (ScrollEngine has no public API, so the team assigns routes manually here.)
-const ROUTE_TAG = /^ruta:\s*(\d+)$/i
+const ROUTE_TAG = /^ruta:\s*(\d+|pickup)$/i
 
-export const ROUTE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8]
+export type Route = number | 'pickup'
 
-export function getRoute(order: { tags: string[] }): number | null {
+// Never more than 4 active routes; Pickup gets its own button below them.
+export const ROUTE_CHOICES = [1, 2, 3, 4]
+
+export const routeLabel = (r: Route) => (r === 'pickup' ? 'Pickup' : `Ruta ${r}`)
+
+export function getRoute(order: { tags: string[] }): Route | null {
   for (const t of order.tags) {
     const m = t.trim().match(ROUTE_TAG)
-    if (m) return parseInt(m[1], 10)
+    if (m) return m[1].toLowerCase() === 'pickup' ? 'pickup' : parseInt(m[1], 10)
   }
   return null
 }
 
-export function withRouteTag(tags: string[], route: number | null): string[] {
+export function withRouteTag(tags: string[], route: Route | null): string[] {
   const rest = tags.filter((t) => !ROUTE_TAG.test(t.trim()))
-  return route == null ? rest : [...rest, `Ruta: ${route}`]
+  return route == null ? rest : [...rest, `Ruta: ${route === 'pickup' ? 'Pickup' : route}`]
 }
 
 // One color per route so they are recognizable at a glance.
@@ -28,4 +34,5 @@ const COLORS = [
   { chip: 'bg-red-600 text-white', soft: 'bg-red-100 text-red-800' },
   { chip: 'bg-indigo-600 text-white', soft: 'bg-indigo-100 text-indigo-800' },
 ]
-export const routeColor = (n: number) => COLORS[(n - 1) % COLORS.length]
+const PICKUP_COLOR = { chip: 'bg-emerald-600 text-white', soft: 'bg-emerald-100 text-emerald-800' }
+export const routeColor = (n: Route) => (n === 'pickup' ? PICKUP_COLOR : COLORS[(n - 1) % COLORS.length])

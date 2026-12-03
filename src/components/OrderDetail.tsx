@@ -1,7 +1,7 @@
 import { MapPin, StickyNote } from 'lucide-react'
 import type { Order } from '../types/order'
 import { STATUS_META, nextStatus } from '../lib/status'
-import { getRoute, routeColor } from '../lib/routes'
+import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { variantLabel } from '../lib/format'
 import { Modal } from './Modal'
 import { ProductImage } from './ProductImage'
@@ -15,7 +15,7 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Orde
       <div className="space-y-5">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_META[order.board.status].badge}`}>{STATUS_META[order.board.status].label}</span>
-          {route != null && <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${routeColor(route).chip}`}>Ruta {route}</span>}
+          {route != null && <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
         </div>
 
         <section className="space-y-3">

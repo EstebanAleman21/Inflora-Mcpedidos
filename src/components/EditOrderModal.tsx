@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { BoardStatus, Order, OrderPatch } from '../types/order'
 import { STATUS_META } from '../lib/status'
 import { ATTR, getDeliveryInfo, setAttr, withDeliveryTag } from '../lib/delivery'
-import { ROUTE_CHOICES, getRoute, routeColor, withRouteTag } from '../lib/routes'
+import { ROUTE_CHOICES, getRoute, routeColor, withRouteTag, type Route } from '../lib/routes'
 import { Modal } from './Modal'
 
 const STATUSES: BoardStatus[] = ['nuevo', 'preparando', 'listo', 'en_camino', 'entregado', 'cancelado']
@@ -20,7 +20,7 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
   const [message, setMessage] = useState(d.message)
   const [addr, setAddr] = useState(order.shipping_address)
   const [notes, setNotes] = useState(order.board.internal_notes)
-  const [route, setRoute] = useState<number | null>(getRoute(order))
+  const [route, setRoute] = useState<Route | null>(getRoute(order))
 
   const save = () => {
     let attrs = setAttr(order.note_attributes, ATTR.slot, slot)
@@ -52,6 +52,7 @@ export function EditOrderModal({ order, onClose, onSave }: { order: Order; onClo
             {ROUTE_CHOICES.map((n) => (
               <button type="button" key={n} onClick={() => setRoute(n)} className={`w-9 h-9 rounded-full text-sm font-bold ${routeColor(n).chip} ${route === n ? 'ring-4 ring-stone-900/30' : 'opacity-80'}`}>{n}</button>
             ))}
+            <button type="button" onClick={() => setRoute('pickup')} className={`px-3 h-9 rounded-full text-sm font-bold ${routeColor('pickup').chip} ${route === 'pickup' ? 'ring-4 ring-stone-900/30' : 'opacity-80'}`}>Pickup</button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">

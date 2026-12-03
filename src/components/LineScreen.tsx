@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
 import type { Order } from '../types/order'
 import type { LineSettings } from '../lib/line'
-import { getRoute, routeColor } from '../lib/routes'
+import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { dateLabel, variantLabel } from '../lib/format'
 import { getDeliveryInfo } from '../lib/delivery'
 import { ProductImage } from './ProductImage'
@@ -92,7 +92,7 @@ export function LineScreen({ line, settings, onSettings, onClose }: {
                   <ProductImage src={o.line_items[0]?.image_url ?? ''} alt={o.line_items[0]?.title ?? 'Pedido'} className="absolute inset-0 w-full h-full" />
                   <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
                   <span className="absolute top-5 left-5 min-w-20 h-20 px-4 rounded-full bg-white text-stone-900 text-5xl font-extrabold flex items-center justify-center shadow-xl">{n}</span>
-                  {route != null && <span className={`absolute top-5 right-5 text-2xl font-bold px-5 py-2 rounded-full shadow-xl ${routeColor(route).chip}`}>Ruta {route}</span>}
+                  {route != null && <span className={`absolute top-5 right-5 text-2xl font-bold px-5 py-2 rounded-full shadow-xl ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
                   <div className="absolute bottom-6 left-7 right-7">
                     <p className="text-xl opacity-80 mb-2">{o.name}{d.date && ` · ${dateLabel(d.date)}`}{d.slot && ` · ${d.slot}`}</p>
                     {o.line_items.map((l) => (

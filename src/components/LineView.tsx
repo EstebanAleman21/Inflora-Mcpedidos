@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { Order } from '../types/order'
 import type { LineSettings } from '../lib/line'
 import { STATUS_META, nextStatus } from '../lib/status'
-import { getRoute, routeColor } from '../lib/routes'
+import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { getDeliveryInfo } from '../lib/delivery'
 import { dateLabel, variantLabel } from '../lib/format'
 import { ProductImage } from './ProductImage'
@@ -57,7 +57,7 @@ export function LineView({ line, settings, onSettings, onStart, onMove, onRemove
                   <span className="absolute top-3 left-3 w-14 h-14 rounded-full bg-stone-900 text-white text-2xl font-extrabold flex items-center justify-center shadow-lg">{i + 1}</span>
                   <span className={`absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_META[o.board.status].badge}`}>{STATUS_META[o.board.status].label}</span>
                   <div className="absolute bottom-3 left-4 right-4 text-white">
-                    <p className="text-sm opacity-80 mb-0.5">{o.name}{route != null && ` · Ruta ${route}`}{d.date && ` · ${dateLabel(d.date)}`}</p>
+                    <p className="text-sm opacity-80 mb-0.5">{o.name}{route != null && ` · ${routeLabel(route)}`}{d.date && ` · ${dateLabel(d.date)}`}</p>
                     {o.line_items.map((l) => (
                       <div key={l.id}>
                         <h3 className="font-extrabold text-2xl leading-tight drop-shadow">{l.quantity > 1 && `${l.quantity}× `}{l.title}</h3>

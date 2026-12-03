@@ -19,7 +19,7 @@ import { useLineSettings } from './hooks/useLineSettings'
 import { lineOf } from './lib/line'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
-import { getRoute, withRouteTag } from './lib/routes'
+import { getRoute, withRouteTag, routeLabel, type Route } from './lib/routes'
 
 import { exportOrdersPdf } from './lib/exportPdf'
 
@@ -57,7 +57,7 @@ export default function App() {
   }, [orders, query, date, dateKey])
 
   const routeStats = useMemo(() => {
-    const counts: Record<number, number> = {}
+    const counts: Record<string, number> = {}
     let none = 0
     for (const o of searched) {
       if (o.board.dismissed) continue
@@ -65,7 +65,7 @@ export default function App() {
       if (r == null) none++
       else counts[r] = (counts[r] ?? 0) + 1
     }
-    return { counts, none, routes: Object.keys(counts).map(Number).sort((a, b) => a - b) }
+    return { counts, none, routes: Object.keys(counts).map((k): Route => (k === 'pickup' ? 'pickup' : Number(k))).sort((a, b) => (a === 'pickup' ? 1 : b === 'pickup' ? -1 : a - b)) }
   }, [searched])
 
   // Applies to every tab, so tab counts stay consistent.
@@ -142,7 +142,7 @@ export default function App() {
         {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}
         {routing && (
           <RouteModal key="route" order={routing} onClose={() => setRouteId(null)}
-            onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → Ruta ${r}`) }} />
+            onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → ${routeLabel(r)}`) }} />
         )}
         {editing && (
           <EditOrderModal key="edit" order={editing} onClose={() => setEditId(null)}
