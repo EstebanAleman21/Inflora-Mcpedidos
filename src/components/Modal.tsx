@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
@@ -9,7 +10,9 @@ export function Modal({ title, onClose, children, side = false, wide = false }: 
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
 
-  return (
+  // Portal to <body>: inside the app root, its `space-y-*` bottom margin shrank the fixed overlay
+  // and left an uncovered strip at the bottom of the screen.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label={title}>
       <motion.div className="absolute inset-0 bg-stone-900/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.div
@@ -23,6 +26,7 @@ export function Modal({ title, onClose, children, side = false, wide = false }: 
         </div>
         <div className="overflow-y-auto p-5 flex-1">{children}</div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   )
 }
