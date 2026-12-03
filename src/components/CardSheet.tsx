@@ -27,20 +27,26 @@ export function CardSheet({ card }: { card: CardData }) {
 }
 
 /**
- * Prints ONE card from its own hidden iframe whose document is exactly the card: the page is
- * declared as 100 mm x template height with no margins, so the print dialog gets a card-sized
- * page (like the .docx templates). Resolves once the print dialog has been opened.
+ * Prints one or many cards as ONE document, one card per page, in the given order.
+ * Every page is 100 mm x (tallest card in the batch) with no margins, so the whole job uses a
+ * single paper size; shorter cards just keep their blank bottom. Each page is built from its own
+ * CardData, so a page's number and message can never come from different orders.
+ * Resolves once the print dialog has been opened.
  */
-export function printCard(card: CardData): Promise<void> {
-  const t = getTemplate(card.templateKey)
-  const body = renderToStaticMarkup(<CardSheet card={card} />)
-  const title = `Tarjeta ${card.number}`.replace(/[<&]/g, '')
+export function printCards(cards: CardData[]): Promise<void> {
+  const pageH = Math.max(...cards.map((c) => getTemplate(c.templateKey).heightMm))
+  const pages = cards
+    .map((c, i) => `<section class="page${i === cards.length - 1 ? ' last' : ''}">${renderToStaticMarkup(<CardSheet card={c} />)}</section>`)
+    .join('')
+  const title = (cards.length === 1 ? `Tarjeta ${cards[0].number}` : `Tarjetas (${cards.length})`).replace(/[<&]/g, '')
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
 <style>
-  @page { size: ${CARD_WIDTH_MM}mm ${t.heightMm}mm; margin: 0; }
+  @page { size: ${CARD_WIDTH_MM}mm ${pageH}mm; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body { margin: 0; padding: 0; width: ${CARD_WIDTH_MM}mm; height: ${t.heightMm}mm; overflow: hidden; background: #fff; }
-</style></head><body>${body}</body></html>`
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .page { width: ${CARD_WIDTH_MM}mm; height: ${pageH}mm; overflow: hidden; break-after: page; page-break-after: always; }
+  .page.last { break-after: auto; page-break-after: auto; }
+</style></head><body>${pages}</body></html>`
 
   const frame = document.createElement('iframe')
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
@@ -56,6 +62,8 @@ export function printCard(card: CardData): Promise<void> {
   return Promise.race([Promise.all(Array.from(doc.images).map(settle)), timeout]).then(() => {
     frame.contentWindow!.focus()
     frame.contentWindow!.print()
-    setTimeout(() => frame.remove(), 60_000)
+    setTimeout(() => frame.remove(), 120_000)
   })
 }
+
+export const printCard = (card: CardData) => printCards([card])
