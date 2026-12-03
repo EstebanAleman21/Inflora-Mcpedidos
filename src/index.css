@@ -10,11 +10,3 @@
 }
 
 body { @apply bg-stone-100 text-stone-900 antialiased; }
-
-/* Card printing: show only #print-card (see PrintCardModal). */
-#print-card { display: none; }
-@media print {
-  body > *:not(#print-card) { display: none !important; }
-  #print-card { display: block; }
-  body { background: #fff; }
-}
