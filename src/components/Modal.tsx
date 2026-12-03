@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
-export function Modal({ title, onClose, children, side = false }: { title: string; onClose: () => void; children: ReactNode; side?: boolean }) {
+export function Modal({ title, onClose, children, side = false, wide = false }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; wide?: boolean }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', h)
@@ -13,7 +13,7 @@ export function Modal({ title, onClose, children, side = false }: { title: strin
     <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label={title}>
       <motion.div className="absolute inset-0 bg-stone-900/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.div
-        className={`relative bg-white shadow-2xl flex flex-col max-h-full ${side ? 'ml-auto w-full max-w-xl h-full' : 'm-auto w-full max-w-lg rounded-2xl max-h-[92vh]'}`}
+        className={`relative bg-white shadow-2xl flex flex-col max-h-full ${side ? 'ml-auto w-full max-w-xl h-full' : `m-auto w-full ${wide ? 'max-w-4xl' : 'max-w-lg'} rounded-2xl max-h-[92vh]`}`}
         initial={side ? { x: 60, opacity: 0 } : { y: 20, opacity: 0 }}
         animate={{ x: 0, y: 0, opacity: 1 }}
       >

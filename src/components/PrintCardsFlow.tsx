@@ -146,7 +146,7 @@ export function PrintCardsFlow({ jobs, orders, onPrinted, onClose }: {
   const job = queue[index]
   const order = orderOf(job)
   return (
-    <Modal title={single ? 'Imprimir tarjeta' : `Tarjeta ${index + 1} de ${queue.length}`} onClose={onClose}>
+    <Modal wide title={single ? 'Imprimir tarjeta' : `Tarjeta ${index + 1} de ${queue.length}`} onClose={onClose}>
       {!single && (
         <div className="h-1.5 rounded-full bg-stone-100 mb-4 overflow-hidden">
           <div className="h-full bg-brand-600 transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
@@ -180,7 +180,7 @@ function CardStep({ order, item, draft, single, first, last, onNext, onSkip, onB
   const t = getTemplate(templateKey)
   const pt = sizeAdj && sizeAdj.key === templateKey ? sizeAdj.pt : t.messagePt
   const step = (d: number) => setSizeAdj({ key: templateKey, pt: Math.min(30, Math.max(6, Math.round((pt + d) * 2) / 2)) })
-  const scale = 0.85
+  const scale = 0.8
 
   // The one object that is both previewed and printed: number and message always belong together.
   const card: CardData = { orderId: order.id, number: order.name, message, templateKey, messagePt: pt }
@@ -189,54 +189,60 @@ function CardStep({ order, item, draft, single, first, last, onNext, onSkip, onB
   const route = getRoute(order)
   const printedAt = order.board.card_printed_at
 
+  const preview = (
+    <div className="flex justify-center bg-stone-100 rounded-xl p-3 overflow-hidden self-start">
+      <div style={{ width: `calc(${CARD_WIDTH_MM}mm * ${scale})`, height: `calc(${t.heightMm}mm * ${scale})` }}>
+        <div className="shadow-md" style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+          <CardSheet card={card} />
+        </div>
+      </div>
+    </div>
+  )
+
   return (
-    <div className="space-y-4">
-      {/* Which order this is, big, so it can be checked against the arrangement in hand. */}
-      <div className="rounded-xl border-2 border-stone-900 p-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-3xl font-extrabold tabular-nums">{order.name}</span>
-          {route != null && <span className={`text-sm font-bold px-2.5 py-1 rounded-full ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
-          {d.slot && <span className="text-sm text-stone-600">{d.date ? `${dateLabel(d.date)} · ` : ''}{d.slot}</span>}
-        </div>
-        <p className="text-stone-700 mt-1">Para: <b>{order.shipping_address.name || '—'}</b></p>
-        <p className="text-sm text-stone-500">{(item ? [item] : order.line_items).map((l) => `${l.quantity > 1 ? `${l.quantity}× ` : ''}${l.title}`).join(' · ')}</p>
-      </div>
-
-      {printedAt && (
-        <p className="flex items-center gap-2 text-sm rounded-lg bg-amber-50 text-amber-900 px-3 py-2"><AlertTriangle size={16} /> Esta tarjeta ya se imprimió ({dateTimeLabel(printedAt)}).</p>
-      )}
-
-      <label className="block">
-        <span className="text-sm font-medium text-stone-700">Plantilla</span>
-        <select className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" value={templateKey} onChange={(e) => setTemplateKey(e.target.value as CardKey)}>
-          {CARD_TEMPLATES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-        </select>
-      </label>
-      <label className="block">
-        <span className="flex items-center justify-between text-sm font-medium text-stone-700">
-          Mensaje (texto que se imprimirá)
-          <span className="flex items-center gap-1.5" onClick={(e) => e.preventDefault()}>
-            <button type="button" onClick={() => step(-0.5)} aria-label="Reducir texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Minus size={14} /></button>
-            <span className="w-12 text-center tabular-nums text-stone-600">{pt} pt</span>
-            <button type="button" onClick={() => step(0.5)} aria-label="Aumentar texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Plus size={14} /></button>
-          </span>
-        </span>
-        <textarea rows={4} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Este pedido no tiene mensaje" />
-      </label>
-      <div className="flex justify-center bg-stone-100 rounded-xl p-3 overflow-hidden">
-        <div style={{ width: `calc(${CARD_WIDTH_MM}mm * ${scale})`, height: `calc(${t.heightMm}mm * ${scale})` }}>
-          <div className="shadow-md" style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-            <CardSheet card={card} />
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="space-y-4 min-w-0">
+        {/* Which order this is, big, so it can be checked against the arrangement in hand. */}
+        <div className="rounded-xl border-2 border-stone-900 p-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-3xl font-extrabold tabular-nums">{order.name}</span>
+            {route != null && <span className={`text-sm font-bold px-2.5 py-1 rounded-full ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
+            {d.slot && <span className="text-sm text-stone-600">{d.date ? `${dateLabel(d.date)} · ` : ''}{d.slot}</span>}
           </div>
+          <p className="text-stone-700 mt-1">Para: <b>{order.shipping_address.name || '—'}</b></p>
+          <p className="text-sm text-stone-500">{(item ? [item] : order.line_items).map((l) => `${l.quantity > 1 ? `${l.quantity}× ` : ''}${l.title}`).join(' · ')}</p>
+        </div>
+
+        {printedAt && (
+          <p className="flex items-center gap-2 text-sm rounded-lg bg-amber-50 text-amber-900 px-3 py-2"><AlertTriangle size={16} /> Esta tarjeta ya se imprimió ({dateTimeLabel(printedAt)}).</p>
+        )}
+
+        <label className="block">
+          <span className="text-sm font-medium text-stone-700">Plantilla</span>
+          <select className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" value={templateKey} onChange={(e) => setTemplateKey(e.target.value as CardKey)}>
+            {CARD_TEMPLATES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className="flex items-center justify-between text-sm font-medium text-stone-700">
+            Mensaje (texto que se imprimirá)
+            <span className="flex items-center gap-1.5" onClick={(e) => e.preventDefault()}>
+              <button type="button" onClick={() => step(-0.5)} aria-label="Reducir texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Minus size={14} /></button>
+              <span className="w-12 text-center tabular-nums text-stone-600">{pt} pt</span>
+              <button type="button" onClick={() => step(0.5)} aria-label="Aumentar texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Plus size={14} /></button>
+            </span>
+          </span>
+          <textarea rows={8} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Este pedido no tiene mensaje" />
+        </label>
+        <div className="flex gap-2">
+          {!single && !first && <button onClick={onBack} className="px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center"><ChevronLeft size={18} /></button>}
+          {!single && <button onClick={onSkip} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center gap-2"><SkipForward size={16} /> Saltar</button>}
+          <button onClick={() => onNext({ templateKey, message, pt })} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-brand-700 text-white font-medium hover:bg-brand-600">
+            {single ? <><Printer size={18} /> Revisar e imprimir</> : <>{last ? 'Revisar e imprimir' : 'Siguiente'} <ChevronRight size={18} /></>}
+          </button>
         </div>
       </div>
-      <div className="flex gap-2">
-        {!single && !first && <button onClick={onBack} className="px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center"><ChevronLeft size={18} /></button>}
-        {!single && <button onClick={onSkip} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center gap-2"><SkipForward size={16} /> Saltar</button>}
-        <button onClick={() => onNext({ templateKey, message, pt })} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-brand-700 text-white font-medium hover:bg-brand-600">
-          {single ? <><Printer size={18} /> Revisar e imprimir</> : <>{last ? 'Revisar e imprimir' : 'Siguiente'} <ChevronRight size={18} /></>}
-        </button>
-      </div>
+      {preview}
     </div>
   )
 }
