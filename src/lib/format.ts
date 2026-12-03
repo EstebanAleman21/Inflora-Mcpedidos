@@ -15,6 +15,11 @@ export function timeLabel(iso: string) {
   return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
 
+/** "3 dic, 14:26" from an ISO timestamp, in local time. */
+export function dateTimeLabel(iso: string) {
+  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+}
+
 export function toISODate(d: Date) {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')

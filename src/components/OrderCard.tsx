@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon, ListPlus, ListChecks } from 'lucide-react'
+import { Pencil, X, ArrowRight, CalendarDays, Undo2, Route as RouteIcon, ListPlus, ListChecks, Printer } from 'lucide-react'
+import { isCardPrinted } from '../lib/cards'
 import type { LineItem, Order } from '../types/order'
 import { isMulti, itemStatus, lineKey } from '../lib/items'
 import { STATUS_META, nextStatus } from '../lib/status'
@@ -52,6 +53,9 @@ export function OrderCard({ order, now, onOpen, onEdit, onRoute, onLine, linePos
           <CalendarDays size={14} className="shrink-0 text-stone-400" />
           {d.date ? dateLabel(d.date) : 'Sin fecha'}{d.slot && ` · ${d.slot}`}
           {orderPos != null && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-900 text-white">Fila #{orderPos}</span>}
+          {!dismissed && status !== 'cancelado' && (isCardPrinted(order)
+            ? <span title="Tarjeta impresa" className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1"><Printer size={12} /> ✓</span>
+            : <span title="Tarjeta sin imprimir" className="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 flex items-center gap-1"><Printer size={12} /> Pendiente</span>)}
           {order.financial_status !== 'paid' && <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">Pago pendiente</span>}
         </p>
         {multi && !dismissed && <ItemRows order={order} linePos={linePos} onAdvance={onAdvance} onLine={onLine} />}

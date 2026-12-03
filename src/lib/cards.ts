@@ -1,5 +1,6 @@
 import type { LineItem, Order } from '../types/order'
-import { ATTR, attr } from './delivery'
+import { ATTR, attr, getDeliveryInfo } from './delivery'
+import { getRoute } from './routes'
 
 // Printable gift/care cards. Mirrors the .docx files in public/templates:
 // 10 cm wide, Baskerville, care-instructions image on top, then the customer's message
@@ -63,4 +64,16 @@ export function guessTemplate(order: Order, only?: LineItem): CardKey {
 /** The card message: the "Mensaje de tarjeta" attribute, falling back to the order note. */
 export function getCardMessage(order: Order): string {
   return (attr(order, ATTR.message) || order.note || '').trim()
+}
+
+/** True once someone confirmed this order's card came out of the printer. */
+export const isCardPrinted = (o: Order) => !!o.board.card_printed_at
+
+/** Print order: route 1..8, then Pickup, then no route; inside each, delivery slot, then order number. */
+export function sortForPrinting(list: Order[]): Order[] {
+  const rank = (o: Order) => { const r = getRoute(o); return r == null ? 1000 : r === 'pickup' ? 999 : r }
+  return [...list].sort((a, b) =>
+    rank(a) - rank(b) ||
+    getDeliveryInfo(a).slot.localeCompare(getDeliveryInfo(b).slot) ||
+    a.name.localeCompare(b.name, undefined, { numeric: true }))
 }

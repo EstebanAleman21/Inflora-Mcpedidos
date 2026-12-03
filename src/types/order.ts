@@ -61,6 +61,8 @@ export interface BoardState {
   items?: Record<string, ItemState>
   /** ISO timestamp of each status change, for the timeline */
   history: { status: BoardStatus; at: string }[]
+  /** ISO time the gift card was confirmed printed. Unset/null/"" = not printed. */
+  card_printed_at?: string | null
 }
 
 export interface Order {

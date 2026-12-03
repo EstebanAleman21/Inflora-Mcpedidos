@@ -6,10 +6,12 @@ import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { variantLabel } from '../lib/format'
 import { useState } from 'react'
 import { Modal } from './Modal'
-import { PrintCardModal } from './PrintCardModal'
+import { PrintCardsFlow } from './PrintCardsFlow'
+import { isCardPrinted } from '../lib/cards'
+import { dateTimeLabel } from '../lib/format'
 import { ProductImage } from './ProductImage'
 
-export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Order; onClose: () => void; onEdit: () => void; onAdvance: (li?: LineItem) => void }) {
+export function OrderDetail({ order, onClose, onEdit, onAdvance, onCardPrinted }: { order: Order; onClose: () => void; onEdit: () => void; onAdvance: (li?: LineItem) => void; onCardPrinted: (printed: boolean) => void }) {
   const a = order.shipping_address
   const next = nextStatus(order.board.status)
   const route = getRoute(order)
@@ -23,6 +25,9 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Orde
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_META[order.board.status].badge}`}>{STATUS_META[order.board.status].label}</span>
           {route != null && <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
+          {isCardPrinted(order)
+            ? <button onClick={() => onCardPrinted(false)} title="Marcar como no impresa" className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-200 flex items-center gap-1"><Printer size={12} /> Tarjeta impresa · {dateTimeLabel(order.board.card_printed_at!)} ✕</button>
+            : <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-600 flex items-center gap-1"><Printer size={12} /> Tarjeta sin imprimir</span>}
         </div>
 
         <section className="space-y-3">
@@ -65,7 +70,7 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Orde
         </div>
       </div>
     </Modal>
-    {printing && <PrintCardModal key={printItem?.id ?? 'all'} order={order} item={printItem} onClose={() => setPrinting(false)} />}
+    {printing && <PrintCardsFlow key={printItem?.id ?? 'all'} jobs={[{ orderId: order.id, itemId: printItem?.id }]} orders={[order]} onPrinted={() => onCardPrinted(true)} onClose={() => setPrinting(false)} />}
     </>
   )
 }
