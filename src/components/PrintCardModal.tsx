@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Printer } from 'lucide-react'
+import { Minus, Plus, Printer } from 'lucide-react'
 import type { LineItem, Order } from '../types/order'
 import { CARD_MARGIN_MM, CARD_TEMPLATES, CARD_WIDTH_MM, getCardMessage, getTemplate, guessTemplate, type CardKey } from '../lib/cards'
 import { Modal } from './Modal'
 
 const FONT = `Baskerville, 'Baskerville Old Face', 'Libre Baskerville', Georgia, serif`
 
-function CardSheet({ templateKey, message, number }: { templateKey: CardKey; message: string; number: string }) {
+function CardSheet({ templateKey, message, number, messagePt }: { templateKey: CardKey; message: string; number: string; messagePt?: number }) {
   const t = getTemplate(templateKey)
   return (
     <div style={{ position: 'relative', width: `${CARD_WIDTH_MM}mm`, height: `${t.heightMm}mm`, background: '#fff', color: '#101010', fontFamily: FONT, overflow: 'hidden' }}>
       {t.image && <img src={t.image.src} alt="" style={{ position: 'absolute', left: `${CARD_MARGIN_MM}mm`, top: `${t.image.topMm}mm`, width: `${t.image.widthMm}mm`, height: `${t.image.heightMm}mm` }} />}
-      <div style={{ position: 'absolute', left: `${CARD_MARGIN_MM}mm`, right: `${CARD_MARGIN_MM}mm`, top: `${t.messageTopMm}mm`, textAlign: 'center', fontSize: `${t.messagePt}pt`, lineHeight: 1.25, whiteSpace: 'pre-wrap' }}>{message}</div>
+      <div style={{ position: 'absolute', left: `${CARD_MARGIN_MM}mm`, right: `${CARD_MARGIN_MM}mm`, top: `${t.messageTopMm}mm`, textAlign: 'center', fontSize: `${messagePt ?? t.messagePt}pt`, lineHeight: 1.25, whiteSpace: 'pre-wrap' }}>{message}</div>
       <div style={{ position: 'absolute', right: `${CARD_MARGIN_MM}mm`, bottom: '8mm', textAlign: 'right', fontSize: `${t.numberPt}pt` }}>{number}</div>
     </div>
   )
@@ -22,6 +22,10 @@ export function PrintCardModal({ order, item, onClose }: { order: Order; item?: 
   const [templateKey, setTemplateKey] = useState<CardKey>(guessTemplate(order, item))
   const [message, setMessage] = useState(getCardMessage(order))
   const t = getTemplate(templateKey)
+  // Message-only font size; null = the template's own size. Resets when the template changes.
+  const [sizeAdj, setSizeAdj] = useState<{ key: CardKey; pt: number } | null>(null)
+  const pt = sizeAdj && sizeAdj.key === templateKey ? sizeAdj.pt : t.messagePt
+  const step = (d: number) => setSizeAdj({ key: templateKey, pt: Math.min(30, Math.max(6, Math.round((pt + d) * 2) / 2)) })
   const scale = 0.85
 
   return (
@@ -34,13 +38,20 @@ export function PrintCardModal({ order, item, onClose }: { order: Order; item?: 
           </select>
         </label>
         <label className="block">
-          <span className="text-sm font-medium text-stone-700">Mensaje (texto que se imprimirá)</span>
+          <span className="flex items-center justify-between text-sm font-medium text-stone-700">
+            Mensaje (texto que se imprimirá)
+            <span className="flex items-center gap-1.5" onClick={(e) => e.preventDefault()}>
+              <button type="button" onClick={() => step(-0.5)} aria-label="Reducir texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Minus size={14} /></button>
+              <span className="w-12 text-center tabular-nums text-stone-600">{pt} pt</span>
+              <button type="button" onClick={() => step(0.5)} aria-label="Aumentar texto" className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200"><Plus size={14} /></button>
+            </span>
+          </span>
           <textarea rows={4} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Este pedido no tiene mensaje" />
         </label>
         <div className="flex justify-center bg-stone-100 rounded-xl p-3 overflow-hidden">
           <div style={{ width: `calc(${CARD_WIDTH_MM}mm * ${scale})`, height: `calc(${t.heightMm}mm * ${scale})` }}>
             <div className="shadow-md" style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-              <CardSheet templateKey={templateKey} message={message} number={order.name} />
+              <CardSheet templateKey={templateKey} message={message} number={order.name} messagePt={pt} />
             </div>
           </div>
         </div>
@@ -50,7 +61,7 @@ export function PrintCardModal({ order, item, onClose }: { order: Order; item?: 
       {createPortal(
         <div id="print-card">
           <style>{`@page { size: ${CARD_WIDTH_MM}mm ${t.heightMm}mm; margin: 0 }`}</style>
-          <CardSheet templateKey={templateKey} message={message} number={order.name} />
+          <CardSheet templateKey={templateKey} message={message} number={order.name} messagePt={pt} />
         </div>,
         document.body,
       )}
