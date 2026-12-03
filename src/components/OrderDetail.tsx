@@ -1,16 +1,20 @@
-import { MapPin, StickyNote } from 'lucide-react'
+import { MapPin, StickyNote, Printer } from 'lucide-react'
 import type { Order } from '../types/order'
 import { STATUS_META, nextStatus } from '../lib/status'
 import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { variantLabel } from '../lib/format'
+import { useState } from 'react'
 import { Modal } from './Modal'
+import { PrintCardModal } from './PrintCardModal'
 import { ProductImage } from './ProductImage'
 
 export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Order; onClose: () => void; onEdit: () => void; onAdvance: () => void }) {
   const a = order.shipping_address
   const next = nextStatus(order.board.status)
   const route = getRoute(order)
+  const [printing, setPrinting] = useState(false)
   return (
+    <>
     <Modal side title={`Pedido ${order.name}`} onClose={onClose}>
       <div className="space-y-5">
         <div className="flex items-center gap-2 flex-wrap">
@@ -42,10 +46,13 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance }: { order: Orde
         </section>
 
         <div className="flex gap-2 pt-2 sticky bottom-0 bg-white">
+          <button onClick={() => setPrinting(true)} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center gap-2"><Printer size={16} /> Tarjeta</button>
           <button onClick={onEdit} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium">Editar</button>
           {next && !order.board.dismissed && <button onClick={onAdvance} className="flex-1 py-2.5 rounded-xl bg-brand-700 text-white font-medium hover:bg-brand-600">{STATUS_META[order.board.status].action}</button>}
         </div>
       </div>
     </Modal>
+    {printing && <PrintCardModal order={order} onClose={() => setPrinting(false)} />}
+    </>
   )
 }

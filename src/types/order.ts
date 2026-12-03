@@ -33,6 +33,8 @@ export interface LineItem {
   price: number
   sku?: string
   image_url: string
+  /** Shopify product tags, e.g. "tarjeta cuidado: orquidea" */
+  product_tags?: string[]
 }
 
 export interface NoteAttribute {
