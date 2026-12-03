@@ -5,8 +5,8 @@ const ROUTE_TAG = /^ruta:\s*(\d+|pickup)$/i
 
 export type Route = number | 'pickup'
 
-// Never more than 4 active routes; Pickup gets its own button below them.
-export const ROUTE_CHOICES = [1, 2, 3, 4]
+// Pickup gets its own button below the numbered routes.
+export const ROUTE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8]
 
 export const routeLabel = (r: Route) => (r === 'pickup' ? 'Pickup' : `Ruta ${r}`)
 
