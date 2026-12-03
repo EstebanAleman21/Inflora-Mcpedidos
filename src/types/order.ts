@@ -42,6 +42,13 @@ export interface NoteAttribute {
   value: string
 }
 
+/** Progress of one product inside a multi-item order (keyed by line item id in BoardState.items). */
+export interface ItemState {
+  status: BoardStatus
+  /** Position of THIS item in the Fila. Unset or negative = not in line. */
+  line_pos?: number
+}
+
 /** App-only state. Shopify has no field for it; the backend will persist it. */
 export interface BoardState {
   status: BoardStatus
@@ -50,6 +57,8 @@ export interface BoardState {
   updated_at: string
   /** Position in the "Fila" (next-up line). Unset or negative = not in line. Lower = sooner. */
   line_pos?: number
+  /** Per-item status / Fila. Missing item = follows the order status. Order status = least advanced item. */
+  items?: Record<string, ItemState>
   /** ISO timestamp of each status change, for the timeline */
   history: { status: BoardStatus; at: string }[]
 }
@@ -72,4 +81,4 @@ export interface Order {
 
 export type OrderPatch = Partial<
   Pick<Order, 'shipping_address' | 'note_attributes' | 'note' | 'tags'>
-> & { board?: Partial<BoardState> }
+> & { board?: Partial<Omit<BoardState, 'items'>> & { items?: Record<string, { status?: BoardStatus; line_pos?: number }> } }

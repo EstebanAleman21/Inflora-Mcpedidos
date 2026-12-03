@@ -1,4 +1,4 @@
-import type { Order } from '../types/order'
+import type { LineItem, Order } from '../types/order'
 import { ATTR, attr } from './delivery'
 
 // Printable gift/care cards. Mirrors the .docx files in public/templates:
@@ -38,9 +38,9 @@ const TAG_TO_CARD: Record<string, CardKey> = {
 const CARE_TAG = /^tarjeta cuidado:\s*(.+)$/
 
 /** Template from the products' "tarjeta cuidado" tags: first real care card wins, else N/A. */
-export function templateFromTags(order: Order): CardKey | null {
+export function templateFromTags(order: Order, only?: LineItem): CardKey | null {
   const found: CardKey[] = []
-  for (const li of order.line_items)
+  for (const li of only ? [only] : order.line_items)
     for (const t of li.product_tags ?? []) {
       const m = norm(t.trim()).match(CARE_TAG)
       const key = m && TAG_TO_CARD[m[1].trim()]
@@ -50,10 +50,10 @@ export function templateFromTags(order: Order): CardKey | null {
 }
 
 /** Default template: product tag first, then a guess from the product titles. The user can change it in the modal. */
-export function guessTemplate(order: Order): CardKey {
-  const fromTag = templateFromTags(order)
+export function guessTemplate(order: Order, only?: LineItem): CardKey {
+  const fromTag = templateFromTags(order, only)
   if (fromTag) return fromTag
-  const titles = norm(order.line_items.map((l) => l.title).join(' | '))
+  const titles = norm((only ? [only] : order.line_items).map((l) => l.title).join(' | '))
   if (titles.includes('orquidea')) return 'orquidea'
   if (titles.includes('kokedama')) return 'kokedama'
   if (/planta|suculenta|cactus|bonsai/.test(titles)) return 'plantas'

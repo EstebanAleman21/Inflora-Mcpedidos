@@ -1,5 +1,6 @@
 import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import type { OrdersApi } from './ordersApi'
+import { applyBoardPatch } from '../lib/items'
 import { randomIncomingOrder, seedOrders } from '../mocks/orders'
 
 const KEY = 'inflora.orders.v5'
@@ -25,13 +26,11 @@ function mutate(id: string, fn: (o: Order) => Order): Order {
   return all[i]
 }
 
-const touch = (o: Order, board: Partial<Order['board']>): Order => {
+const touch = (o: Order, bp: OrderPatch['board']): Order => {
   const now = new Date().toISOString()
-  const history =
-    board.status && board.status !== o.board.status
-      ? [...o.board.history, { status: board.status, at: now }]
-      : o.board.history
-  return { ...o, board: { ...o.board, ...board, history, updated_at: now } }
+  const board = applyBoardPatch(o, bp)
+  const history = board.status !== o.board.status ? [...o.board.history, { status: board.status, at: now }] : o.board.history
+  return { ...o, board: { ...board, history, updated_at: now } }
 }
 
 export const mockAdapter: OrdersApi = {

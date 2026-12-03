@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Printer } from 'lucide-react'
-import type { Order } from '../types/order'
+import type { LineItem, Order } from '../types/order'
 import { CARD_MARGIN_MM, CARD_TEMPLATES, CARD_WIDTH_MM, getCardMessage, getTemplate, guessTemplate, type CardKey } from '../lib/cards'
 import { Modal } from './Modal'
 
@@ -18,14 +18,14 @@ function CardSheet({ templateKey, message, number }: { templateKey: CardKey; mes
   )
 }
 
-export function PrintCardModal({ order, onClose }: { order: Order; onClose: () => void }) {
-  const [templateKey, setTemplateKey] = useState<CardKey>(guessTemplate(order))
+export function PrintCardModal({ order, item, onClose }: { order: Order; item?: LineItem; onClose: () => void }) {
+  const [templateKey, setTemplateKey] = useState<CardKey>(guessTemplate(order, item))
   const [message, setMessage] = useState(getCardMessage(order))
   const t = getTemplate(templateKey)
   const scale = 0.85
 
   return (
-    <Modal title={`Imprimir tarjeta · ${order.name}`} onClose={onClose}>
+    <Modal title={`Imprimir tarjeta · ${order.name}${item ? ` · ${item.title}` : ''}`} onClose={onClose}>
       <div className="space-y-4">
         <label className="block">
           <span className="text-sm font-medium text-stone-700">Plantilla</span>

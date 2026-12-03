@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Toaster, toast } from 'sonner'
-import type { Order } from './types/order'
+import type { LineItem, Order } from './types/order'
 import { useOrders } from './hooks/useOrders'
 import { useNow } from './hooks/useNow'
 import { USE_MOCKS } from './api/ordersApi'
@@ -16,7 +16,8 @@ import { EditOrderModal } from './components/EditOrderModal'
 import { LineView } from './components/LineView'
 import { LineScreen } from './components/LineScreen'
 import { useLineSettings } from './hooks/useLineSettings'
-import { lineOf } from './lib/line'
+import { isMulti, itemStatus, lineEntries, lineKey, linePosPatch, type LineEntry } from './lib/items'
+import { STATUS_FLOW } from './lib/status'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag, routeLabel, type Route } from './lib/routes'
@@ -80,7 +81,7 @@ export default function App() {
       if (o.board.dismissed) c.descartados++
       else { c.todos++; c[o.board.status]++ }
     }
-    c.fila = lineOf(orders).length
+    c.fila = lineEntries(orders).length
     return c
   }, [base, orders])
 
@@ -94,27 +95,42 @@ export default function App() {
   const editing = orders.find((o) => o.id === editId) ?? null
   const routing = orders.find((o) => o.id === routeId) ?? null
 
-  const advance = (o: Order) => {
-    const n = nextStatus(o.board.status)
-    if (!n) return
-    setStatus(o.id, n)
-    toast.success(`${o.name} → ${STATUS_META[n].label}`)
+  /** Advance one product of a multi-item order (li), the whole order (multi, no li: only items that are behind), or a single-product order. */
+  const advance = (o: Order, li?: LineItem) => {
+    if (isMulti(o) && li) {
+      const n = nextStatus(itemStatus(o, li))
+      if (!n) return
+      update(o.id, { board: { items: { [li.id]: { status: n } } } })
+      toast.success(`${o.name} · ${li.title} → ${STATUS_META[n].label}`)
+    } else if (isMulti(o)) {
+      const n = nextStatus(o.board.status)
+      if (!n) return
+      const items = Object.fromEntries(o.line_items.filter((l) => STATUS_FLOW.indexOf(itemStatus(o, l)) < STATUS_FLOW.indexOf(n)).map((l) => [l.id, { status: n }]))
+      update(o.id, { board: { items } })
+      toast.success(`${o.name} → ${STATUS_META[n].label}`)
+    } else {
+      const n = nextStatus(o.board.status)
+      if (!n) return
+      setStatus(o.id, n)
+      toast.success(`${o.name} → ${STATUS_META[n].label}`)
+    }
   }
-  const line = useMemo(() => lineOf(orders), [orders])
-  const linePos = useMemo(() => Object.fromEntries(line.map((o, i) => [o.id, i + 1])), [line])
-  const addToLine = (o: Order) => {
-    const max = line.reduce((m, x) => Math.max(m, x.board.line_pos ?? 0), 0)
-    update(o.id, { board: { line_pos: max + 1 } })
-    toast.success(`${o.name} → Fila #${line.length + 1}`)
+  const line = useMemo(() => lineEntries(orders), [orders])
+  const linePos = useMemo(() => Object.fromEntries(line.map((e, i) => [e.key, i + 1])), [line])
+  const label = (o: Order, li?: LineItem | null) => (li && isMulti(o) ? `${o.name} · ${li.title}` : o.name)
+  const addToLine = (o: Order, li?: LineItem | null) => {
+    const max = line.reduce((m, x) => Math.max(m, x.pos), 0)
+    update(o.id, linePosPatch(o, li ?? null, max + 1))
+    toast.success(`${label(o, li)} → Fila #${line.length + 1}`)
   }
-  const removeFromLine = (o: Order) => { update(o.id, { board: { line_pos: -1 } }); toast(`${o.name} salió de la fila`) }
-  const toggleLine = (o: Order) => (linePos[o.id] != null ? removeFromLine(o) : addToLine(o))
-  const moveInLine = (o: Order, dir: -1 | 1) => {
-    const i = line.findIndex((x) => x.id === o.id)
+  const removeFromLine = (o: Order, li?: LineItem | null) => { update(o.id, linePosPatch(o, li ?? null, -1)); toast(`${label(o, li)} salió de la fila`) }
+  const toggleLine = (o: Order, li?: LineItem) => (linePos[lineKey(o, li)] != null ? removeFromLine(o, li) : addToLine(o, li))
+  const moveInLine = (e: LineEntry, dir: -1 | 1) => {
+    const i = line.findIndex((x) => x.key === e.key)
     const other = line[i + dir]
     if (!other) return
-    update(o.id, { board: { line_pos: other.board.line_pos } })
-    update(other.id, { board: { line_pos: o.board.line_pos } })
+    update(e.order.id, linePosPatch(e.order, e.item, other.pos))
+    update(other.order.id, linePosPatch(other.order, other.item, e.pos))
   }
 
   const doDismiss = (o: Order) => {
@@ -129,7 +145,7 @@ export default function App() {
       {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
       {tab === 'fila' ? (
         <LineView line={line} settings={lineSettings} onSettings={setLineSettings} onStart={() => { document.documentElement.requestFullscreen?.().catch(() => {}); setFullscreen(true) }}
-          onMove={moveInLine} onRemove={removeFromLine} onAdvance={advance} onOpen={(o) => setDetailId(o.id)} />
+          onMove={moveInLine} onRemove={(e) => removeFromLine(e.order, e.item)} onAdvance={(e) => advance(e.order, e.item ?? undefined)} onOpen={(e) => setDetailId(e.order.id)} />
       ) : (
       <OrderGrid linePos={linePos}
         orders={visible} loading={loading} now={now}
@@ -139,7 +155,7 @@ export default function App() {
       )}
       {fullscreen && <LineScreen line={line} settings={lineSettings} onSettings={setLineSettings} onClose={() => setFullscreen(false)} />}
       <AnimatePresence>
-        {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={() => advance(detail)} />}
+        {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={(li) => advance(detail, li)} />}
         {routing && (
           <RouteModal key="route" order={routing} onClose={() => setRouteId(null)}
             onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → ${routeLabel(r)}`) }} />

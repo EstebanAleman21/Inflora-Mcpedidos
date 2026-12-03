@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
-import type { Order } from '../types/order'
+import type { LineEntry } from '../lib/items'
+import { entryItems, entryTag } from '../lib/items'
 import type { LineSettings } from '../lib/line'
 import { getRoute, routeColor, routeLabel } from '../lib/routes'
 import { dateLabel, variantLabel } from '../lib/format'
@@ -13,7 +14,7 @@ const TITLE = { 1: 'text-6xl', 2: 'text-5xl', 3: 'text-4xl' } as const
 const VARIANT = { 1: 'text-4xl', 2: 'text-3xl', 3: 'text-2xl' } as const
 
 export function LineScreen({ line, settings, onSettings, onClose }: {
-  line: Order[]; settings: LineSettings; onSettings: (p: Partial<LineSettings>) => void; onClose: () => void
+  line: LineEntry[]; settings: LineSettings; onSettings: (p: Partial<LineSettings>) => void; onClose: () => void
 }) {
   const per = settings.perScreen
   const pages = Math.max(1, Math.ceil(line.length / per))
@@ -83,19 +84,21 @@ export function LineScreen({ line, settings, onSettings, onClose }: {
           <motion.div key={cur} custom={dir} className="h-full grid gap-5" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}
             initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.35 }}>
             {line.length === 0 && <p className="col-span-full self-center text-center text-3xl text-stone-500">No hay pedidos en la fila</p>}
-            {slice.map((o, i) => {
+            {slice.map((e, i) => {
+              const o = e.order
+              const shown = entryItems(e)
               const n = cur * per + i + 1
               const route = getRoute(o)
               const d = getDeliveryInfo(o)
               return (
-                <article key={o.id} className="relative rounded-3xl overflow-hidden bg-stone-800 min-h-0">
-                  <ProductImage src={o.line_items[0]?.image_url ?? ''} alt={o.line_items[0]?.title ?? 'Pedido'} className="absolute inset-0 w-full h-full" />
+                <article key={e.key} className="relative rounded-3xl overflow-hidden bg-stone-800 min-h-0">
+                  <ProductImage src={shown[0]?.image_url ?? ''} alt={shown[0]?.title ?? 'Pedido'} className="absolute inset-0 w-full h-full" />
                   <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
                   <span className="absolute top-5 left-5 min-w-20 h-20 px-4 rounded-full bg-white text-stone-900 text-5xl font-extrabold flex items-center justify-center shadow-xl">{n}</span>
                   {route != null && <span className={`absolute top-5 right-5 text-2xl font-bold px-5 py-2 rounded-full shadow-xl ${routeColor(route).chip}`}>{routeLabel(route)}</span>}
                   <div className="absolute bottom-6 left-7 right-7">
-                    <p className="text-xl opacity-80 mb-2">{o.name}{d.date && ` · ${dateLabel(d.date)}`}{d.slot && ` · ${d.slot}`}</p>
-                    {o.line_items.map((l) => (
+                    <p className="text-xl opacity-80 mb-2">{o.name}{entryTag(e)}{d.date && ` · ${dateLabel(d.date)}`}{d.slot && ` · ${d.slot}`}</p>
+                    {shown.map((l) => (
                       <div key={l.id}>
                         <h2 className={`${TITLE[per]} font-extrabold leading-tight drop-shadow-lg`}>{l.quantity > 1 && <span className="text-brand-100">{l.quantity}× </span>}{l.title}</h2>
                         {variantLabel(l) && <p className={`${VARIANT[per]} font-semibold text-brand-100 leading-tight drop-shadow-lg`}>{variantLabel(l)}</p>}

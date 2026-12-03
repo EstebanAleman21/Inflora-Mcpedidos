@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import { ordersApi } from '../api/ordersApi'
+import { applyBoardPatch } from '../lib/items'
 
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([])
@@ -63,10 +64,10 @@ export function useOrders() {
   )
 
   const setStatus = (id: string, status: BoardStatus) =>
-    apply(id, (o) => ({ ...o, board: { ...o.board, status } }), () => ordersApi.setStatus(id, status))
+    apply(id, (o) => ({ ...o, board: applyBoardPatch(o, { status }) }), () => ordersApi.setStatus(id, status))
   const update = (id: string, raw: OrderPatch) => {
     const patch = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)) as OrderPatch
-    return apply(id, (o) => ({ ...o, ...patch, board: { ...o.board, ...patch.board } }) as Order, () => ordersApi.updateOrder(id, patch))
+    return apply(id, (o) => ({ ...o, ...patch, board: applyBoardPatch(o, patch.board) }) as Order, () => ordersApi.updateOrder(id, patch))
   }
   const dismiss = (id: string) =>
     apply(id, (o) => ({ ...o, board: { ...o.board, dismissed: true } }), () => ordersApi.dismissOrder(id))
