@@ -83,7 +83,14 @@ export function useOrders() {
     } finally { setRefreshing(false) }
   }
 
+  /** Full backend resync (settings modal), then reload the list. */
+  const backfillAll = async () => {
+    const n = await ordersApi.backfill()
+    await refresh()
+    return n
+  }
+
   const simulate = async () => { await ordersApi.simulateIncoming?.(); await refresh() }
 
-  return { orders, loading, error, refreshing, refreshNow, refresh, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming: () => setIncoming(null) }
+  return { orders, loading, error, refreshing, refreshNow, backfillAll, refresh, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming: () => setIncoming(null) }
 }

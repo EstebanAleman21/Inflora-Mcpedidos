@@ -1,10 +1,10 @@
-import { Search, Flower2, Sparkles, RefreshCw, FileDown } from 'lucide-react'
+import { Search, Flower2, Sparkles, RefreshCw, FileDown, Settings } from 'lucide-react'
 import { toISODate } from '../lib/format'
 
 export type DateFilter = 'todas' | 'hoy' | 'manana' | string // string = YYYY-MM-DD
 
-export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing, onExportPdf, exportCount }: {
-  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean; onExportPdf: () => void; exportCount: number
+export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimulate, onRefresh, refreshing, onExportPdf, exportCount, onSettings }: {
+  now: number; query: string; onQuery: (q: string) => void; date: DateFilter; onDate: (d: DateFilter) => void; onSimulate: () => void; canSimulate: boolean; onRefresh: () => void; refreshing: boolean; onExportPdf: () => void; exportCount: number; onSettings: () => void
 }) {
   const chip = (key: DateFilter, label: string) => (
     <button key={key} onClick={() => onDate(key)} className={`px-3 py-1.5 rounded-full text-sm font-medium ${date === key ? 'bg-brand-700 text-white' : 'bg-white text-stone-700 hover:bg-stone-200'}`}>{label}</button>
@@ -33,6 +33,7 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
           <time className="tabular-nums font-semibold text-stone-700 text-lg">
             {new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }).format(now)}
           </time>
+          <button onClick={onSettings} aria-label="Ajustes" title="Ajustes" className="p-2 -ml-1 rounded-full text-stone-500 hover:bg-stone-200"><Settings size={18} /></button>
         </div>
       </div>
       <div className="flex flex-col sm:flex-row gap-3">

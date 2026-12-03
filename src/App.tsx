@@ -18,6 +18,7 @@ import { LineScreen } from './components/LineScreen'
 import { useLineSettings } from './hooks/useLineSettings'
 import { isMulti, itemStatus, lineEntries, lineKey, linePosPatch, type LineEntry } from './lib/items'
 import { STATUS_FLOW } from './lib/status'
+import { SettingsModal } from './components/SettingsModal'
 import { RouteModal } from './components/RouteModal'
 import { RouteFilter, type RouteFilterValue } from './components/RouteFilter'
 import { getRoute, withRouteTag, routeLabel, type Route } from './lib/routes'
@@ -27,7 +28,7 @@ import { exportOrdersPdf } from './lib/exportPdf'
 const STATUS_TAB_LABEL: Record<string, string> = { todos: 'Todos', descartados: 'Descartados', fila: 'Fila', ...Object.fromEntries(Object.entries(STATUS_META).map(([k, v]) => [k, v.label])) }
 
 export default function App() {
-  const { orders, loading, error, refreshing, refreshNow, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
+  const { orders, loading, error, refreshing, refreshNow, backfillAll, setStatus, update, dismiss, restore, simulate, incoming, clearIncoming } = useOrders()
   const now = useNow()
   const [tab, setTab] = useState<TabKey>('todos')
   const [query, setQuery] = useState('')
@@ -36,6 +37,7 @@ export default function App() {
   const [editId, setEditId] = useState<string | null>(null)
   const [lineSettings, setLineSettings] = useLineSettings()
   const [fullscreen, setFullscreen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [routeId, setRouteId] = useState<string | null>(null)
   const [routeFilter, setRouteFilter] = useState<RouteFilterValue>('todas')
 
@@ -140,7 +142,7 @@ export default function App() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6 space-y-5">
-      <Header now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${dateKey}T12:00:00`))} ·${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
+      <Header onSettings={() => setSettingsOpen(true)} now={now} query={query} onQuery={setQuery} date={date} onDate={setDate} onSimulate={simulate} canSimulate={USE_MOCKS} refreshing={refreshing} exportCount={visible.length} onExportPdf={() => exportOrdersPdf(visible, `${date === 'todas' ? 'Todas las fechas' : new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${dateKey}T12:00:00`))} ·${STATUS_TAB_LABEL[tab] ?? tab}`)} onRefresh={async () => { if (await refreshNow()) toast.success('Pedidos actualizados') }} />
       <StatusTabs active={tab} counts={counts} onChange={setTab} />
       {tab !== 'fila' && <RouteFilter value={routeFilter} routes={routeStats.routes} counts={routeStats.counts} noneCount={routeStats.none} onChange={setRouteFilter} />}
       {tab === 'fila' ? (
@@ -156,6 +158,7 @@ export default function App() {
       {fullscreen && <LineScreen line={line} settings={lineSettings} onSettings={setLineSettings} onClose={() => setFullscreen(false)} />}
       <AnimatePresence>
         {detail && !editing && <OrderDetail key="detail" order={detail} onClose={() => setDetailId(null)} onEdit={() => setEditId(detail.id)} onAdvance={(li) => advance(detail, li)} />}
+        {settingsOpen && <SettingsModal key="settings" onClose={() => setSettingsOpen(false)} onBackfill={backfillAll} />}
         {routing && (
           <RouteModal key="route" order={routing} onClose={() => setRouteId(null)}
             onPick={(r) => { update(routing.id, { tags: withRouteTag(routing.tags, r) }); setRouteId(null); toast.success(r == null ? `${routing.name} sin ruta` : `${routing.name} → ${routeLabel(r)}`) }} />

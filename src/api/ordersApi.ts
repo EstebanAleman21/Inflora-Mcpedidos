@@ -9,6 +9,8 @@ export interface OrdersApi {
   setStatus(id: string, status: BoardStatus): Promise<Order>
   dismissOrder(id: string): Promise<Order>
   restoreOrder(id: string): Promise<Order>
+  /** Full Shopify -> Redis resync (POST /orders/backfill?force=true). Returns how many orders were upserted. */
+  backfill(): Promise<number>
   /** Mock only: simulate a Shopify order arriving. */
   simulateIncoming?(): Promise<Order>
 }

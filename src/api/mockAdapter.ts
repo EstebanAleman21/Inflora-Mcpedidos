@@ -42,6 +42,7 @@ export const mockAdapter: OrdersApi = {
       return touch({ ...o, ...rest }, board ?? {})
     })
   },
+  async backfill() { await wait(600); return load().length },
   async setStatus(id, status: BoardStatus) { await wait(120); return mutate(id, (o) => touch(o, { status })) },
   async dismissOrder(id) { await wait(80); return mutate(id, (o) => touch(o, { dismissed: true })) },
   async restoreOrder(id) { await wait(80); return mutate(id, (o) => touch(o, { dismissed: false })) },

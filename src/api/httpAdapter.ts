@@ -18,6 +18,7 @@ const patch = (id: string, body: unknown) =>
 export const httpAdapter: OrdersApi = {
   listOrders: (opts) => req<Order[]>(opts?.sync ? '/orders?sync=true' : '/orders'),
   updateOrder: (id, p) => patch(id, p),
+  backfill: async () => (await req<{ upserted: number }>('/orders/backfill?force=true', { method: 'POST' })).upserted,
   setStatus: (id, status) => patch(id, { board: { status } }),
   dismissOrder: (id) => patch(id, { board: { dismissed: true } }),
   restoreOrder: (id) => patch(id, { board: { dismissed: false } }),
