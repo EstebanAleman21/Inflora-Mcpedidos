@@ -24,7 +24,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   { key: 'arreglo', label: 'Arreglo', heightMm: 160, image: { src: '/templates/arreglo.png', topMm: 10.3, widthMm: 82.8, heightMm: 62.7 }, messageTopMm: 80, messagePt: 13, numberPt: 9 },
   { key: 'orquidea', label: 'Orquídea', heightMm: 160, image: { src: '/templates/orquidea.png', leftMm: 6.1, topMm: 19, widthMm: 87.3, heightMm: 54.4 }, messageTopMm: 81, messagePt: 13, numberPt: 9 },
   { key: 'kokedama', label: 'Kokedama', heightMm: 155, image: { src: '/templates/kokedama.png', topMm: 6.3, widthMm: 88.1, heightMm: 67 }, messageTopMm: 80, messagePt: 13, numberPt: 8 },
-  { key: 'plantas', label: 'Plantas', heightMm: 155, image: { src: '/templates/plantas.png', leftMm: 6, topMm: 1.4, widthMm: 87.3, heightMm: 69.9 }, messageTopMm: 66, messagePt: 13, numberPt: 9 },
+  { key: 'plantas', label: 'Plantas', heightMm: 155, image: { src: '/templates/plantas.png', leftMm: 6, topMm: 13, widthMm: 87.3, heightMm: 69.9 }, messageTopMm: 77, messagePt: 13, numberPt: 9 },
   { key: 'na', label: 'Sin instrucciones (NA)', heightMm: 155, messageTopMm: 70, messagePt: 13, numberPt: 9 },
 ]
 
