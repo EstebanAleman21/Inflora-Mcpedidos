@@ -19,7 +19,7 @@ export function CardSheet({ card }: { card: CardData }) {
   const t = getTemplate(card.templateKey)
   return (
     <div style={{ position: 'relative', width: `${CARD_WIDTH_MM}mm`, height: `${t.heightMm}mm`, background: '#fff', color: '#101010', fontFamily: FONT, overflow: 'hidden' }}>
-      {t.image && <img src={new URL(t.image.src, window.location.href).href} alt="" style={{ position: 'absolute', left: `${CARD_MARGIN_MM}mm`, top: `${t.image.topMm}mm`, width: `${t.image.widthMm}mm`, height: `${t.image.heightMm}mm` }} />}
+      {t.image && <img src={new URL(t.image.src, window.location.href).href} alt="" style={{ position: 'absolute', left: `${t.image.leftMm ?? CARD_MARGIN_MM}mm`, top: `${t.image.topMm}mm`, width: `${t.image.widthMm}mm`, height: `${t.image.heightMm}mm` }} />}
       <div style={{ position: 'absolute', left: `${CARD_MARGIN_MM}mm`, right: `${CARD_MARGIN_MM}mm`, top: `${t.messageTopMm}mm`, textAlign: 'center', fontSize: `${card.messagePt}pt`, lineHeight: 1.25, whiteSpace: 'pre-wrap' }}>{card.message}</div>
       <div style={{ position: 'absolute', right: `${CARD_MARGIN_MM}mm`, bottom: '8mm', textAlign: 'right', fontSize: `${t.numberPt}pt` }}>{card.number}</div>
     </div>
