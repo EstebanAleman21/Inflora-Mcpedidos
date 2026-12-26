@@ -29,3 +29,12 @@ export function getPosition(): Promise<Position> {
     )
   })
 }
+
+// Monterrey has been UTC-6 all year since Mexico dropped daylight saving in 2022.
+const OFFSET_H = 6
+/** ISO time -> value of a datetime-local input showing Monterrey time (and its date part). */
+export const toInput = (iso: string) => new Date(Date.parse(iso) - OFFSET_H * 3600_000).toISOString().slice(0, 16)
+export const fromInput = (value: string) => new Date(`${value}:00-0${OFFSET_H}:00`).toISOString()
+
+/** A shift (open or closed) this long usually means a forgotten check-out. */
+export const isLongShift = (inAt: string, outAt: string | null, now: number) => (outAt ? Date.parse(outAt) : now) - Date.parse(inAt) > 16 * 3600_000

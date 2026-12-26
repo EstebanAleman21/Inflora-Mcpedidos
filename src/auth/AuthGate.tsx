@@ -4,6 +4,7 @@ import { SessionContext } from './context'
 import type { User } from './types'
 import { SESSION_EXPIRED } from '../api/authFetch'
 import { LoginScreen } from '../screens/LoginScreen'
+import { AdminShell } from '../screens/AdminShell'
 
 type State = { kind: 'loading' } | { kind: 'out' } | { kind: 'in'; user: User } | { kind: 'error'; message: string }
 
@@ -46,7 +47,7 @@ export function AuthGate({ board, staff }: { board: ReactNode; staff: ReactNode 
   const { role } = state.user
   return (
     <SessionContext.Provider value={{ user: state.user, signOut }}>
-      {role === 'admin' || role === 'manager' ? board : staff}
+      {role === 'admin' ? <AdminShell board={board} /> : role === 'manager' ? board : staff}
     </SessionContext.Provider>
   )
 }
