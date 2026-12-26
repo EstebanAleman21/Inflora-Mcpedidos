@@ -10,6 +10,12 @@ npm run build
 
 Deploy en Vercel: importar la carpeta, build `npm run build`, output `dist` (`vercel.json` ya incluye el rewrite SPA).
 
+## Acceso
+
+Con `VITE_USE_MOCKS=false` y `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`, la app pide usuario y contraseña.
+El rol lo decide el backend (`GET /me`): admin y manager ven el tablero; florista y conductor ven su pantalla de registro.
+Sin esas variables el tablero abre directo. En modo demo el usuario es el nombre del rol (`admin`, `manager`, `florista`, `conductor`) con cualquier contraseña.
+
 ## Datos mock → Shopify
 
 Todo el acceso a datos pasa por `src/api/ordersApi.ts`. Con `VITE_USE_MOCKS=true` (por defecto) usa `mockAdapter`;

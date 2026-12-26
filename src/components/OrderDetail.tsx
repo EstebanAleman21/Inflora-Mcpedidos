@@ -63,6 +63,8 @@ export function OrderDetail({ order, onClose, onEdit, onAdvance, onCardPrinted }
           {order.note?.trim() ? <p className="whitespace-pre-line text-base">{order.note.trim()}</p> : <p className="text-stone-500">Sin nota</p>}
         </section>
 
+        {order.board.updated_by && <p className="text-xs text-stone-500">Último cambio por {order.board.updated_by} · {dateTimeLabel(order.board.updated_at)}</p>}
+
         <div className="flex gap-2 pt-2 sticky bottom-0 bg-white">
           <button onClick={() => { setPrintItem(undefined); setPrinting(true) }} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium flex items-center gap-2"><Printer size={16} /> Tarjeta</button>
           <button onClick={onEdit} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-medium">Editar</button>

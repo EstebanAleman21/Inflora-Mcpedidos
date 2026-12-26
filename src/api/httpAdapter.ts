@@ -1,16 +1,11 @@
 import type { OrdersApi } from './ordersApi'
 import type { Order } from '../types/order'
+import { authFetch } from './authFetch'
 
 // Talks to the Python backend. Endpoint contract (see README):
 //   GET    /orders                 -> Order[]
 //   PATCH  /orders/:id             -> Order   (body: OrderPatch)
-const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
-
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, { headers: { 'Content-Type': 'application/json' }, ...init })
-  if (!res.ok) throw new Error(`API ${res.status}`)
-  return res.json()
-}
+const req = async <T>(path: string, init?: RequestInit): Promise<T> => (await authFetch(path, init)).json()
 
 const patch = (id: string, body: unknown) =>
   req<Order>(`/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) })
