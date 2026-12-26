@@ -1,6 +1,7 @@
 import type { Order, OrderPatch, BoardStatus } from '../types/order'
 import { mockAdapter } from './mockAdapter'
 import { httpAdapter } from './httpAdapter'
+import { USE_MOCKS } from './config'
 
 export interface OrdersApi {
   /** sync=true asks the backend to pull fresh data from Shopify first (Refresh button). */
@@ -15,5 +16,5 @@ export interface OrdersApi {
   simulateIncoming?(): Promise<Order>
 }
 
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
+export { USE_MOCKS }
 export const ordersApi: OrdersApi = USE_MOCKS ? mockAdapter : httpAdapter

@@ -1,6 +1,6 @@
 // Sign-in and session token. Real accounts live in Supabase Auth; the role comes from the backend (/me).
 import { createClient } from '@supabase/supabase-js'
-import { USE_MOCKS } from '../api/ordersApi'
+import { USE_MOCKS } from '../api/config'
 import { ROLES, type Role, type User } from './types'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
