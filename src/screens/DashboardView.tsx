@@ -52,16 +52,22 @@ function DailyChart({ days }: { days: Dashboard['by_day'] }) {
   const [active, setActive] = useState<number | null>(null)
   const max = Math.max(1, ...days.map((d) => d.revenue))
   const day = active == null ? undefined : days[active]
-  const count = (n?: number) => (n == null ? '' : ` · ${n} ${n === 1 ? 'pedido' : 'pedidos'}`)
+  const count = (n?: number) => (n == null ? '' : `${n} ${n === 1 ? 'pedido' : 'pedidos'}`)
   return (
     <>
-      <p aria-live="polite" className="text-sm min-h-5">
-        {day ? <><span className="text-stone-500">{dateLabel(day.day)}: </span><strong className="tabular-nums">{money(day.revenue)}</strong>{count(day.orders)}</> : <span className="text-stone-400">Pasa el cursor o toca una barra</span>}
-      </p>
+      <div aria-live="polite" className="min-h-16">
+        {day ? (
+          <>
+            <p className="text-xs text-stone-500">{dateLabel(day.day)}</p>
+            <p className="text-lg font-bold leading-6 tabular-nums">{money(day.revenue)}</p>
+            {day.orders != null && <p className="text-sm text-stone-600 tabular-nums">{count(day.orders)}</p>}
+          </>
+        ) : <p className="text-sm text-stone-400">Pasa el cursor o toca una barra</p>}
+      </div>
       <div className="flex items-stretch gap-px sm:gap-1 h-40" onMouseLeave={() => setActive(null)}>
         {/* The whole column is the target, so short and empty days can be picked too. */}
         {days.map((d, i) => (
-          <button key={d.day} type="button" aria-label={`${dateLabel(d.day)}: ${money(d.revenue)}${count(d.orders)}`}
+          <button key={d.day} type="button" aria-label={`${dateLabel(d.day)}: ${money(d.revenue)}, ${count(d.orders)}`}
             onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
             className={`flex-1 min-w-0 flex items-end rounded-t ${active === i ? 'bg-stone-100' : ''}`}>
             <span className={`block w-full rounded-t ${active === i ? 'bg-brand-700' : 'bg-brand-500'}`} style={{ height: `${(d.revenue / max) * 100}%` }} />
