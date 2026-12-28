@@ -88,7 +88,7 @@ export function AttendanceView() {
         <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase text-stone-500 border-b border-stone-200">
-              <tr>{['Persona', 'Fecha', 'Entrada', 'Salida', 'Descanso', 'Ordinarias', 'Extra', 'Incidencias', ''].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+              <tr>{['Persona', 'Fecha', 'Entrada', 'Salida', 'Horas', 'Semana', 'Extra (+48 h)', 'Incidencias', ''].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
             </thead>
             <tbody>
               {shown.map((r) => (
@@ -98,12 +98,10 @@ export function AttendanceView() {
                   <td className="px-4 py-3"><Mark at={r.check_in_at} flags={r.check_in_flags} store={r.check_in_store} distance={r.check_in_distance_m} /></td>
                   <td className="px-4 py-3">{r.check_out_at ? <Mark at={r.check_out_at} flags={r.check_out_flags} store={r.check_out_store} distance={r.check_out_distance_m} /> : <span className={`${pill} bg-emerald-100 text-emerald-800`}>Dentro</span>}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {r.breaks?.map((br) => <span key={br.start_at} className="block tabular-nums">{timeOf(br.start_at)}–{br.end_at ? timeOf(br.end_at) : '…'}</span>)}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {r.ordinary_minutes != null && hoursMinutes(r.ordinary_minutes)}
+                    {r.worked_minutes != null && hoursMinutes(r.worked_minutes)}
                     {isLongShift(r.check_in_at, r.check_out_at, now) && <span className={`block ${pill} bg-rose-100 text-rose-800`}>¿Olvidó salir?</span>}
                   </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{r.week_minutes != null && hoursMinutes(r.week_minutes)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{!!r.extra_minutes && <span className={`${pill} bg-violet-100 text-violet-800`}>{hoursMinutes(r.extra_minutes)}</span>}</td>
                   <td className="px-4 py-3">{r.incidents?.map((i, n) => <span key={n} className="block">{INCIDENT_LABEL[i.type]}{i.note && `: ${i.note}`}</span>)}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">

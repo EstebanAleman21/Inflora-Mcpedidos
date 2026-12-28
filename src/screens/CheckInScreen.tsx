@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Coffee, LogIn, LogOut, MapPin } from 'lucide-react'
+import { LogIn, LogOut, MapPin } from 'lucide-react'
 import { attendanceApi, type MyAttendance } from '../api/attendanceApi'
 import { ApiError } from '../api/authFetch'
 import { useSession } from '../auth/context'
@@ -12,7 +12,7 @@ import type { AttendanceFlag, Store } from '../types/attendance'
 
 const flagText = (flags: AttendanceFlag[]) => flags.map((f) => FLAG_LABEL[f]).join(', ')
 
-/** A person's own record: check in / out, breaks and incidents.
+/** A person's own record: check in / out, incidents.
  *  preview: the admin's "view as". embedded: inside a tab, which has its own sign-out. */
 export function CheckInScreen({ preview, embedded }: { preview?: Role; embedded?: boolean }) {
   const { user } = useSession()!
@@ -64,17 +64,7 @@ export function CheckInScreen({ preview, embedded }: { preview?: Role; embedded?
   }
 
   const open = data?.open
-  const resting = !!open?.breaks?.some((b) => !b.end_at)
 
-  const toggleBreak = async () => {
-    setError(''); setNotice(''); setBusy('Guardando…')
-    try {
-      await (resting ? attendanceApi.endBreak(user) : attendanceApi.startBreak(user))
-      setNotice(resting ? 'Descanso terminado' : 'Descanso iniciado')
-    } catch { setError('No se pudo guardar el descanso') }
-    await load()
-    setBusy('')
-  }
   return (
     <div className="max-w-md mx-auto p-5 space-y-6">
       {!preview && !embedded && <div className="flex justify-end"><UserMenu /></div>}
@@ -98,11 +88,6 @@ export function CheckInScreen({ preview, embedded }: { preview?: Role; embedded?
           <button onClick={record} disabled={!!busy || !!preview} className={`w-full py-6 rounded-2xl text-white text-xl font-bold flex items-center justify-center gap-3 disabled:opacity-60 ${open ? 'bg-rose-600' : 'bg-brand-700'}`}>
             {open ? <LogOut /> : <LogIn />}{busy || (open ? 'Registrar salida' : 'Registrar entrada')}
           </button>
-          {open && (
-            <button onClick={toggleBreak} disabled={!!busy || !!preview} className="w-full py-3 rounded-2xl bg-amber-100 text-amber-900 font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Coffee size={18} />{resting ? 'Terminar descanso' : 'Iniciar descanso'}
-            </button>
-          )}
           <p className="text-xs text-stone-500 flex items-center justify-center gap-1"><MapPin size={12} /> Se guarda la ubicación de tu teléfono al registrar.</p>
         </div>
       )}
@@ -121,7 +106,7 @@ export function CheckInScreen({ preview, embedded }: { preview?: Role; embedded?
                 <span>{dayOf(r.check_in_at)}</span>
                 <span className="tabular-nums">{timeOf(r.check_in_at)} – {r.check_out_at ? timeOf(r.check_out_at) : 'abierto'}</span>
               </div>
-              {r.worked_minutes != null && <p className="text-xs text-stone-500">{hoursMinutes(r.worked_minutes)}{!!r.break_minutes && ` · descanso ${hoursMinutes(r.break_minutes)}`}{!!r.extra_minutes && ` · extra ${hoursMinutes(r.extra_minutes)}`}</p>}
+              {r.worked_minutes != null && <p className="text-xs text-stone-500">{hoursMinutes(r.worked_minutes)}{!!r.extra_minutes && ` · extra ${hoursMinutes(r.extra_minutes)}`}</p>}
             </div>
           ))}
         </section>

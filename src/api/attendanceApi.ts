@@ -17,8 +17,6 @@ export interface AttendanceApi {
   exportCsv(filter: AttendanceFilter): Promise<Blob>
   correct(id: string, change: Correction, editor: User): Promise<void>
   edits(id: string): Promise<AttendanceEdit[]>
-  startBreak(user: User): Promise<void>
-  endBreak(user: User): Promise<void>
   report(user: User, incident: NewIncident): Promise<void>
   /** Admin. */
   people(): Promise<Person[]>
@@ -40,8 +38,6 @@ const http: AttendanceApi = {
   exportCsv: async (f) => (await authFetch(`/attendance/export.csv?${query(f)}`)).blob(),
   correct: async (id, change) => { await authFetch(`/attendance/${id}`, { method: 'PATCH', body: JSON.stringify(change) }) },
   edits: async (id) => (await authFetch(`/attendance/${id}/edits`)).json(),
-  startBreak: async () => { await post('/attendance/break/start', {}) },
-  endBreak: async () => { await post('/attendance/break/end', {}) },
   report: async (_, incident) => { await post('/attendance/incidents', incident) },
   people: async () => (await authFetch('/attendance/people')).json(),
   incidents: async (f) => (await authFetch(`/attendance/incidents?${query(f)}`)).json(),
@@ -61,26 +57,26 @@ const INCIDENTS = 'inflora.mock.attendance.incidents'
 const loadIncidents = (): Incident[] => JSON.parse(localStorage.getItem(INCIDENTS) ?? '[]')
 const demoPeople = (): Person[] => ROLES.map((r) => ({ id: `demo-${r}`, full_name: `Demo ${r}`, position: ROLE_LABEL[r] }))
 
-/** Demo only: daily 8 h rule. The real calculation is on the server. */
-function withHours(r: AttendanceRecord): AttendanceRecord {
-  const breaks = r.breaks ?? []
-  const rest = Math.floor(breaks.reduce((sum, b) => sum + (b.end_at ? Date.parse(b.end_at) - Date.parse(b.start_at) : 0), 0) / 60000)
-  const worked = r.check_out_at ? Math.max(0, Math.floor((Date.parse(r.check_out_at) - Date.parse(r.check_in_at)) / 60000) - rest) : null
-  return { ...r, breaks, break_minutes: rest, worked_minutes: worked, ordinary_minutes: worked == null ? null : Math.min(worked, 480), extra_minutes: worked == null ? null : Math.max(0, worked - 480) }
+/** Demo only, over 48 h a week is overtime. The server does the real calculation. */
+function withHours(records: AttendanceRecord[]): AttendanceRecord[] {
+  const totals: Record<string, number> = {}
+  const done = [...records].sort((a, b) => Date.parse(a.check_in_at) - Date.parse(b.check_in_at)).map((r) => {
+    if (!r.check_out_at) return { ...r, worked_minutes: null, week_minutes: null, ordinary_minutes: null, extra_minutes: null }
+    const worked = Math.floor((Date.parse(r.check_out_at) - Date.parse(r.check_in_at)) / 60000)
+    const day = new Date(`${toInput(r.check_in_at).slice(0, 10)}T12:00:00Z`)
+    const week = `${r.user_id} ${new Date(+day - ((day.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10)}`
+    const before = totals[week] ?? 0
+    const total = (totals[week] = before + worked)
+    const extra = Math.max(0, total - Math.max(before, 48 * 60))
+    return { ...r, worked_minutes: worked, week_minutes: total, ordinary_minutes: worked - extra, extra_minutes: extra }
+  })
+  return done.reverse()
 }
 const inDates = (f: AttendanceFilter, day: string, userId: string) => day >= f.from && day <= f.to && (!f.userId || userId === f.userId)
-const inRange = (f: AttendanceFilter) => mockRecords.load().map(withHours).map((r) => ({
+const inRange = (f: AttendanceFilter) => withHours(mockRecords.load()).map((r) => ({
   ...r, incidents: loadIncidents().filter((i) => i.user_id === r.user_id && i.day === toInput(r.check_in_at).slice(0, 10)),
 })).filter((r) => inDates(f, toInput(r.check_in_at).slice(0, 10), r.user_id) && (!f.position || r.position === f.position)
   && (!f.overtime || !!r.extra_minutes) && (!f.incidents || r.incidents.length > 0 || r.edited || r.check_in_flags.length + r.check_out_flags.length > 0))
-
-function toggleBreak(user: User, start: boolean) {
-  const all = mockRecords.load()
-  const record = all.find((r) => r.user_id === user.id && !r.check_out_at)!
-  const now = new Date().toISOString()
-  record.breaks = start ? [...(record.breaks ?? []), { start_at: now, end_at: null }] : record.breaks.map((b) => ({ ...b, end_at: b.end_at ?? now }))
-  mockRecords.save(all)
-}
 
 // Made-up coordinates for demo mode only; the real ones live in the database.
 const DEMO_STORES: Store[] = [
@@ -92,7 +88,7 @@ const storeName = (id: number | null) => DEMO_STORES.find((s) => s.id === id)?.n
 const mock: AttendanceApi = {
   async stores() { return DEMO_STORES },
   async mine(user) {
-    const mine = mockRecords.load().filter((r) => r.user_id === user.id).map(withHours)
+    const mine = withHours(mockRecords.load().filter((r) => r.user_id === user.id))
     return {
       open: mine.find((r) => !r.check_out_at) ?? null, recent: mine.slice(0, 10),
       person: { full_name: user.full_name, curp: 'DEMO000000XXXXXX00', position: ROLE_LABEL[user.role], employee_number: 0 },
@@ -104,15 +100,13 @@ const mock: AttendanceApi = {
       id: crypto.randomUUID(), user_id: user.id, username: user.username, full_name: user.full_name, role: user.role, edited: false,
       check_in_at: new Date().toISOString(), check_in_store: storeName(pos.store_id), check_in_distance_m: null, check_in_flags: pos.lat == null ? ['no_location'] : [],
       check_out_at: null, check_out_store: null, check_out_distance_m: null, check_out_flags: [],
-      position: ROLE_LABEL[user.role], curp: null, employee_number: null, breaks: [], break_minutes: 0, worked_minutes: null, ordinary_minutes: null, extra_minutes: null,
+      position: ROLE_LABEL[user.role], curp: null, employee_number: null, worked_minutes: null, week_minutes: null, ordinary_minutes: null, extra_minutes: null,
     }
     mockRecords.save([record, ...mockRecords.load()])
     return record
   },
   async checkOut(user, pos) {
     const all = mockRecords.load()
-    toggleBreak(user, false)
-    all.splice(0, all.length, ...mockRecords.load())
     const record = all.find((r) => r.user_id === user.id && !r.check_out_at)!
     Object.assign(record, { check_out_at: new Date().toISOString(), check_out_store: storeName(pos.store_id), check_out_flags: pos.lat == null ? ['no_location'] : [] })
     mockRecords.save(all)
@@ -133,8 +127,6 @@ const mock: AttendanceApi = {
     localStorage.setItem(EDITS, JSON.stringify([{ id, reason, before, after: times, edited_at: new Date().toISOString(), edited_by: editor.username }, ...loadEdits()]))
   },
   async edits(id) { return loadEdits().filter((e) => e.id === id) },
-  async startBreak(user) { toggleBreak(user, true) },
-  async endBreak(user) { toggleBreak(user, false) },
   async report(user, { type, note, user_id = user.id, day = toInput(new Date().toISOString()).slice(0, 10) }) {
     const full_name = demoPeople().find((p) => p.id === user_id)?.full_name ?? user_id
     localStorage.setItem(INCIDENTS, JSON.stringify([{ id: Date.now(), user_id, full_name, day, type, note }, ...loadIncidents()]))
@@ -146,7 +138,7 @@ const mock: AttendanceApi = {
     mockRecords.save([{
       id: crypto.randomUUID(), user_id, username: user_id, full_name: person.full_name, role: user_id.replace('demo-', ''), position: person.position, edited: true,
       check_in_at, check_out_at, check_in_store: null, check_in_distance_m: null, check_in_flags: [], check_out_store: null, check_out_distance_m: null, check_out_flags: [],
-      curp: null, employee_number: null, breaks: [], break_minutes: 0, worked_minutes: null, ordinary_minutes: null, extra_minutes: null,
+      curp: null, employee_number: null, worked_minutes: null, week_minutes: null, ordinary_minutes: null, extra_minutes: null,
     }, ...mockRecords.load()])
   },
 }

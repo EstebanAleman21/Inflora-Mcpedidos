@@ -18,17 +18,15 @@ export interface AttendanceRecord {
   position: string
   curp: string | null
   employee_number: number | null
-  breaks: Break[]
   /** Server-computed; null while the shift is open. */
-  break_minutes: number
   worked_minutes: number | null
+  /** Running total for the week (Monday to Sunday) including this shift. */
+  week_minutes: number | null
   ordinary_minutes: number | null
   extra_minutes: number | null
   /** Admin list only. */
   incidents?: { type: IncidentType; note: string }[]
 }
-
-export interface Break { start_at: string; end_at: string | null }
 
 export const INCIDENT_LABEL = {
   retardo: 'Retardo', falta: 'Falta', permiso: 'Permiso', incapacidad: 'Incapacidad', vacaciones: 'Vacaciones',
