@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LogIn, LogOut, MapPin } from 'lucide-react'
 import { attendanceApi, type MyAttendance } from '../api/attendanceApi'
 import { ApiError } from '../api/authFetch'
 import { useSession } from '../auth/context'
 import { ROLE_LABEL } from '../auth/types'
 import { UserMenu } from '../components/UserMenu'
-import { dayOf, duration, FLAG_LABEL, getPosition, timeOf } from '../lib/attendance'
+import { dayOf, duration, FLAG_LABEL, getPosition, nearestStore, timeOf } from '../lib/attendance'
 import { useNow } from '../hooks/useNow'
-import type { AttendanceFlag } from '../types/attendance'
+import type { AttendanceFlag, Store } from '../types/attendance'
 
 const flagText = (flags: AttendanceFlag[]) => flags.map((f) => FLAG_LABEL[f]).join(', ')
 
@@ -19,6 +19,21 @@ export function CheckInScreen() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [stores, setStores] = useState<Store[]>([])
+  const [storeId, setStoreId] = useState<number | null>(null)
+  const picked = useRef(false) // once chosen by hand, the location is not overwritten
+
+  // Pre-fill the dropdown with the nearest location. Without the list the button still works.
+  const prefill = useCallback(async () => {
+    try {
+      const list = await attendanceApi.stores()
+      setStores(list)
+      if (!list.length) return
+      const near = nearestStore(await getPosition(), list)
+      if (near && !picked.current) setStoreId(near.id)
+    } catch { setStores([]) }
+  }, [])
+  useEffect(() => { prefill() }, [prefill])
 
   const load = useCallback(async () => {
     try { setData(await attendanceApi.mine(user)); setError('') } catch { setError('No se pudo cargar tu registro') }
@@ -31,10 +46,13 @@ export function CheckInScreen() {
     try {
       setBusy('Obteniendo ubicación…')
       const pos = await getPosition()
+      const store_id = picked.current ? storeId : nearestStore(pos, stores)?.id ?? storeId
+      setStoreId(store_id)
       setBusy('Guardando…')
-      const saved = leaving ? await attendanceApi.checkOut(user, pos) : await attendanceApi.checkIn(user, pos)
+      const saved = leaving ? await attendanceApi.checkOut(user, { ...pos, store_id }) : await attendanceApi.checkIn(user, { ...pos, store_id })
       const flags = leaving ? saved.check_out_flags : saved.check_in_flags
       setNotice(`${leaving ? 'Salida' : 'Entrada'} registrada a las ${timeOf((leaving ? saved.check_out_at : saved.check_in_at)!)}${flags.length ? ` · Quedó marcada: ${flagText(flags).toLowerCase()}` : ''}`)
+      picked.current = false // the next check-in or out suggests the nearest again
       await load()
     } catch (e) {
       await load() // e.g. already checked in from another phone
@@ -55,6 +73,14 @@ export function CheckInScreen() {
         <div className="rounded-2xl bg-white shadow-sm p-5 text-center space-y-4">
           <p className="text-lg font-semibold">{open ? `Entraste a las ${timeOf(open.check_in_at)}` : 'No has registrado entrada'}</p>
           {open && <p className="text-stone-500">{dayOf(open.check_in_at)} · llevas {duration(open.check_in_at, new Date(now).toISOString())}</p>}
+          {stores.length > 0 && (
+            <label className="block text-left text-sm text-stone-500">Ubicación
+              <select value={storeId ?? ''} disabled={!!busy} onChange={(e) => { picked.current = !!e.target.value; setStoreId(Number(e.target.value) || null) }} className="mt-1 block w-full rounded-xl border border-stone-200 bg-white px-3 py-3 text-base text-stone-900">
+                <option value="">Automática (la más cercana)</option>
+                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+          )}
           <button onClick={record} disabled={!!busy} className={`w-full py-6 rounded-2xl text-white text-xl font-bold flex items-center justify-center gap-3 disabled:opacity-60 ${open ? 'bg-rose-600' : 'bg-brand-700'}`}>
             {open ? <LogOut /> : <LogIn />}{busy || (open ? 'Registrar salida' : 'Registrar entrada')}
           </button>

@@ -1,4 +1,4 @@
-import type { AttendanceFlag, Position } from '../types/attendance'
+import type { AttendanceFlag, Position, Store } from '../types/attendance'
 
 export const FLAG_LABEL: Record<AttendanceFlag, string> = {
   no_location: 'Sin ubicación',
@@ -28,4 +28,13 @@ export function getPosition(): Promise<Position> {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     )
   })
+}
+
+/** The closest location to the device, or null without a position. Only used to pre-fill the dropdown. */
+export function nearestStore(pos: Position, stores: Store[]): Store | null {
+  if (pos.lat == null || pos.lng == null) return null
+  const rad = Math.PI / 180
+  // Flat-earth approximation: plenty to rank places a few kilometres apart.
+  const away = (s: Store) => Math.hypot(s.lat - pos.lat!, (s.lng - pos.lng!) * Math.cos(pos.lat! * rad))
+  return stores.reduce<Store | null>((best, s) => (!best || away(s) < away(best) ? s : best), null)
 }
