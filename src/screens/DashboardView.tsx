@@ -70,7 +70,7 @@ function DailyChart({ days }: { days: Dashboard['by_day'] }) {
           <button key={d.day} type="button" aria-label={`${dateLabel(d.day)}: ${money(d.revenue)}, ${count(d.orders)}`}
             onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
             className={`flex-1 min-w-0 flex items-end rounded-t ${active === i ? 'bg-stone-100' : ''}`}>
-            <span className={`block w-full rounded-t ${active === i ? 'bg-brand-700' : 'bg-brand-500'}`} style={{ height: `${(d.revenue / max) * 100}%` }} />
+            <span className={`block w-full rounded-t ${active === i ? 'bg-amber-500' : 'bg-brand-500'}`} style={{ height: `${(d.revenue / max) * 100}%` }} />
           </button>
         ))}
       </div>
@@ -137,7 +137,10 @@ export function DashboardView() {
   return (
     <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 space-y-4">
       <div className="flex flex-wrap items-end gap-2">
-        {([7, 14, 30] as const).map((n) => <button key={n} onClick={() => set({ from: daysAgo(n - 1), to: daysAgo(0) })} className={field}>{n} días</button>)}
+        {([7, 14, 30] as const).map((n) => {
+          const on = filter.from === daysAgo(n - 1) && filter.to === daysAgo(0)
+          return <button key={n} aria-pressed={on} onClick={() => set({ from: daysAgo(n - 1), to: daysAgo(0) })} className={on ? 'rounded-xl border border-brand-700 bg-brand-700 text-white font-semibold px-3 py-2 text-sm' : field}>{n} días</button>
+        })}
         <label className="text-xs text-stone-500">Desde<input type="date" value={filter.from} max={filter.to} onChange={(e) => e.target.value && set({ from: e.target.value })} className={`block ${field}`} /></label>
         <label className="text-xs text-stone-500">Hasta<input type="date" value={filter.to} min={filter.from} onChange={(e) => e.target.value && set({ to: e.target.value })} className={`block ${field}`} /></label>
         {select('Ocasión', filter.occasion, 'occasion', data?.options.occasions ?? [])}
