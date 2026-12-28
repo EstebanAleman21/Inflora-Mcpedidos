@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LogIn, LogOut, MapPin } from 'lucide-react'
+import { Coffee, LogIn, LogOut, MapPin } from 'lucide-react'
 import { attendanceApi, type MyAttendance } from '../api/attendanceApi'
 import { ApiError } from '../api/authFetch'
 import { useSession } from '../auth/context'
 import { ROLE_LABEL, type Role } from '../auth/types'
 import { UserMenu } from '../components/UserMenu'
-import { dayOf, duration, FLAG_LABEL, getPosition, nearestStore, timeOf } from '../lib/attendance'
+import { dayOf, duration, FLAG_LABEL, getPosition, hoursMinutes, nearestStore, timeOf } from '../lib/attendance'
 import { useNow } from '../hooks/useNow'
+import { IncidentForm } from '../components/IncidentForm'
 import type { AttendanceFlag, Store } from '../types/attendance'
 
 const flagText = (flags: AttendanceFlag[]) => flags.map((f) => FLAG_LABEL[f]).join(', ')
 
-/** Florista / conductor screen: one button to check in, or to check out when already in.
- *  preview: the admin's "view as". Shows the screen and records nothing. */
-export function CheckInScreen({ preview }: { preview?: Role }) {
+/** A person's own record: check in / out, breaks and incidents.
+ *  preview: the admin's "view as". embedded: inside a tab, which has its own sign-out. */
+export function CheckInScreen({ preview, embedded }: { preview?: Role; embedded?: boolean }) {
   const { user } = useSession()!
   const now = useNow()
   const [data, setData] = useState<MyAttendance | null>(null)
@@ -63,9 +64,20 @@ export function CheckInScreen({ preview }: { preview?: Role }) {
   }
 
   const open = data?.open
+  const resting = !!open?.breaks?.some((b) => !b.end_at)
+
+  const toggleBreak = async () => {
+    setError(''); setNotice(''); setBusy('Guardando…')
+    try {
+      await (resting ? attendanceApi.endBreak(user) : attendanceApi.startBreak(user))
+      setNotice(resting ? 'Descanso terminado' : 'Descanso iniciado')
+    } catch { setError('No se pudo guardar el descanso') }
+    await load()
+    setBusy('')
+  }
   return (
     <div className="max-w-md mx-auto p-5 space-y-6">
-      {!preview && <div className="flex justify-end"><UserMenu /></div>}
+      {!preview && !embedded && <div className="flex justify-end"><UserMenu /></div>}
       <div className="text-center space-y-1">
         <h1 className="text-2xl font-bold">Hola, {user.full_name || user.username}</h1>
         <p className="text-stone-500">{ROLE_LABEL[preview ?? user.role]} · {dayOf(new Date(now).toISOString())} · {timeOf(new Date(now).toISOString())}</p>
@@ -86,6 +98,11 @@ export function CheckInScreen({ preview }: { preview?: Role }) {
           <button onClick={record} disabled={!!busy || !!preview} className={`w-full py-6 rounded-2xl text-white text-xl font-bold flex items-center justify-center gap-3 disabled:opacity-60 ${open ? 'bg-rose-600' : 'bg-brand-700'}`}>
             {open ? <LogOut /> : <LogIn />}{busy || (open ? 'Registrar salida' : 'Registrar entrada')}
           </button>
+          {open && (
+            <button onClick={toggleBreak} disabled={!!busy || !!preview} className="w-full py-3 rounded-2xl bg-amber-100 text-amber-900 font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Coffee size={18} />{resting ? 'Terminar descanso' : 'Iniciar descanso'}
+            </button>
+          )}
           <p className="text-xs text-stone-500 flex items-center justify-center gap-1"><MapPin size={12} /> Se guarda la ubicación de tu teléfono al registrar.</p>
         </div>
       )}
@@ -93,16 +110,32 @@ export function CheckInScreen({ preview }: { preview?: Role }) {
       {notice && <p role="status" className="rounded-xl bg-emerald-50 text-emerald-800 p-3 text-center">{notice}</p>}
       {error && <div className="text-center space-y-2"><p role="alert" className="text-rose-700">{error}</p>{!data && <button onClick={load} className="px-4 py-2 rounded-xl bg-white font-medium">Reintentar</button>}</div>}
 
+      {data && !preview && <IncidentForm onSubmit={async (incident) => { await attendanceApi.report(user, incident); setNotice('Incidencia registrada') }} />}
+
       {data && data.recent.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-stone-500 uppercase tracking-wide">Tus últimos registros</h2>
           {data.recent.map((r) => (
-            <div key={r.id} className="rounded-xl bg-white px-4 py-3 flex justify-between gap-3">
-              <span>{dayOf(r.check_in_at)}</span>
-              <span className="tabular-nums">{timeOf(r.check_in_at)} – {r.check_out_at ? timeOf(r.check_out_at) : 'abierto'}</span>
+            <div key={r.id} className="rounded-xl bg-white px-4 py-3">
+              <div className="flex justify-between gap-3">
+                <span>{dayOf(r.check_in_at)}</span>
+                <span className="tabular-nums">{timeOf(r.check_in_at)} – {r.check_out_at ? timeOf(r.check_out_at) : 'abierto'}</span>
+              </div>
+              {r.worked_minutes != null && <p className="text-xs text-stone-500">{hoursMinutes(r.worked_minutes)}{!!r.break_minutes && ` · descanso ${hoursMinutes(r.break_minutes)}`}{!!r.extra_minutes && ` · extra ${hoursMinutes(r.extra_minutes)}`}</p>}
             </div>
           ))}
         </section>
+      )}
+      {data?.person && !preview && (
+        <details className="rounded-xl bg-white px-4 py-3 text-sm">
+          <summary className="font-semibold cursor-pointer">Mis datos</summary>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            {[['Nombre', data.person.full_name], ['Núm. empleado', data.person.employee_number], ['CURP', data.person.curp], ['Puesto', data.person.position],
+              ['Patrón', data.employer?.legal_name], ['RFC patrón', data.employer?.rfc], ['Registro patronal', data.employer?.registro_patronal]].map(([k, v]) => (
+              <div key={String(k)} className="contents"><dt className="text-stone-500">{k}</dt><dd>{v || '—'}</dd></div>
+            ))}
+          </dl>
+        </details>
       )}
     </div>
   )

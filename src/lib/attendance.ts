@@ -47,3 +47,5 @@ export function nearestStore(pos: Position, stores: Store[]): Store | null {
   const away = (s: Store) => Math.hypot(s.lat - pos.lat!, (s.lng - pos.lng!) * Math.cos(pos.lat! * rad))
   return stores.reduce<Store | null>((best, s) => (!best || away(s) < away(best) ? s : best), null)
 }
+
+export const hoursMinutes = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`
