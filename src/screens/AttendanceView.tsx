@@ -14,7 +14,7 @@ function Mark({ at, flags, store, distance }: { at: string; flags: AttendanceFla
   return (
     <>
       <span className="tabular-nums font-medium">{timeOf(at)}</span>
-      {distance != null && <span className="block text-xs text-stone-500">{store} · {distance} m</span>}
+      {store && <span className="block text-xs text-stone-500">{store}{distance != null && ` · ${distance} m`}</span>}
       {flags.map((f) => <span key={f} className={`${pill} bg-amber-100 text-amber-800 mr-1`}>{FLAG_LABEL[f]}</span>)}
     </>
   )

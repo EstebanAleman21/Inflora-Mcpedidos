@@ -30,3 +30,8 @@ export interface AttendanceEdit {
 }
 
 export interface AttendanceFilter { from: string; to: string; userId: string }
+
+export interface Store { id: number; name: string; lat: number; lng: number; radius_m: number }
+
+/** What is sent when checking in or out. store_id = the location picked in the dropdown. */
+export type Mark = Position & { store_id: number | null }
