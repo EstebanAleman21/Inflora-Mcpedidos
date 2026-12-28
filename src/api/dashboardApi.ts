@@ -26,7 +26,7 @@ function demo({ from, to }: DashboardFilter): Dashboard {
   return {
     totals: { revenue: 186400, orders: 142, average: 1313, pending: 3, cancelled: 2 },
     previous: { revenue: 166400, orders: 130, average: 1280, pending: 1, cancelled: 4 },
-    by_day: days.map((day, i) => ({ day, revenue: 6000 + ((i * 37) % 11) * 900 })),
+    by_day: days.map((day, i) => ({ day, revenue: 6000 + ((i * 37) % 11) * 900, orders: 4 + ((i * 37) % 11) })),
     by_occasion: ranked(['Cumpleaños', 68200], ['Aniversario', 42100], ['Sin etiqueta', 30300], ['Condolencias', 21000]),
     products: ranked(['Ramo de rosas', 38], ['Orquídea', 24], ['Girasoles', 17], ['Caja premium', 11]),
     zones: ranked(['San Pedro', 71], ['Monterrey', 39], ['San Nicolás', 14], ['Guadalupe', 12]),

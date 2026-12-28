@@ -6,7 +6,7 @@ export interface Dashboard {
   totals: Totals
   /** null when there is not enough history to compare with. */
   previous: Totals | null
-  by_day: { day: string; revenue: number }[]
+  by_day: { day: string; revenue: number; orders?: number }[]
   by_occasion: Ranked[]
   products: Ranked[]
   zones: Ranked[]

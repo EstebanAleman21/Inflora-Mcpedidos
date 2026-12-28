@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { FileDown, RefreshCw } from 'lucide-react'
 import { dashboardApi } from '../api/dashboardApi'
 import { hoursMinutes, toInput } from '../lib/attendance'
-import { money } from '../lib/format'
+import { dateLabel, money } from '../lib/format'
 import type { Dashboard, DashboardFilter, Funnel, Ranked } from '../types/dashboard'
 
 const daysAgo = (n: number) => toInput(new Date(Date.now() - n * 864e5).toISOString()).slice(0, 10)
@@ -44,6 +44,32 @@ function Kpi({ label, value, now, before, note }: { label: string; value: string
       <p className="text-2xl font-bold tabular-nums">{value}</p>
       <p className={`text-xs ${change != null && change < 0 ? 'text-rose-800' : 'text-lime-800'}`}>{change != null ? `${change > 0 ? '+' : ''}${change}% vs. periodo anterior` : note ?? ''}</p>
     </div>
+  )
+}
+
+/** Bars with the day's figures shown on hover, tap or keyboard focus. */
+function DailyChart({ days }: { days: Dashboard['by_day'] }) {
+  const [active, setActive] = useState<number | null>(null)
+  const max = Math.max(1, ...days.map((d) => d.revenue))
+  const day = active == null ? undefined : days[active]
+  const count = (n?: number) => (n == null ? '' : ` · ${n} ${n === 1 ? 'pedido' : 'pedidos'}`)
+  return (
+    <>
+      <p aria-live="polite" className="text-sm min-h-5">
+        {day ? <><span className="text-stone-500">{dateLabel(day.day)}: </span><strong className="tabular-nums">{money(day.revenue)}</strong>{count(day.orders)}</> : <span className="text-stone-400">Pasa el cursor o toca una barra</span>}
+      </p>
+      <div className="flex items-stretch gap-px sm:gap-1 h-40" onMouseLeave={() => setActive(null)}>
+        {/* The whole column is the target, so short and empty days can be picked too. */}
+        {days.map((d, i) => (
+          <button key={d.day} type="button" aria-label={`${dateLabel(d.day)}: ${money(d.revenue)}${count(d.orders)}`}
+            onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
+            className={`flex-1 min-w-0 flex items-end rounded-t ${active === i ? 'bg-stone-100' : ''}`}>
+            <span className={`block w-full rounded-t ${active === i ? 'bg-brand-700' : 'bg-brand-500'}`} style={{ height: `${(d.revenue / max) * 100}%` }} />
+          </button>
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-stone-500"><span>{days[0]?.day}</span><span>{days.at(-1)?.day}</span></div>
+    </>
   )
 }
 
@@ -100,7 +126,6 @@ export function DashboardView() {
     </label>
   )
   const funnel = (f: Funnel): Ranked[] => [{ label: 'Enviados', value: f.sent }, { label: 'Entregados', value: f.delivered }, { label: 'Leídos', value: f.read }, { label: 'Compraron (7 días)', value: f.orders }]
-  const maxDay = Math.max(1, ...(data?.by_day.map((d) => d.revenue) ?? []))
   const { totals, previous, operation, promo, audience, team } = data ?? {}
 
   return (
@@ -136,10 +161,7 @@ export function DashboardView() {
 
           <div className="grid lg:grid-cols-[2fr_1fr] gap-4">
             <Card title="Ventas por día">
-              <div role="img" aria-label="Ventas cobradas por día" className="flex items-end gap-1 h-40">
-                {data.by_day.map((d) => <span key={d.day} title={`${d.day}: ${money(d.revenue)}`} className="flex-1 min-w-0 rounded-t bg-brand-500" style={{ height: `${(d.revenue / maxDay) * 100}%` }} />)}
-              </div>
-              <div className="flex justify-between text-xs text-stone-500"><span>{data.by_day[0]?.day}</span><span>{data.by_day.at(-1)?.day}</span></div>
+              <DailyChart days={data.by_day} />
             </Card>
             <Card title="Requiere atención">
               {operation ? <Rows rows={[['Pedidos con pago pendiente', operation.pending_payment], ['Entregas de hoy sin ruta', operation.today_without_route], ['Recordatorios fallidos', promo?.failed ?? '—'], ['Entregas en los próximos 7 días', operation.next_7_days]]} /> : <Empty text="No disponible." />}
