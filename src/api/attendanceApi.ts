@@ -1,4 +1,5 @@
-import type { AttendanceRecord, Mark, Store } from '../types/attendance'
+import type { AttendanceEdit, AttendanceFilter, AttendanceRecord, Correction, Mark, Store } from '../types/attendance'
+import { FLAG_LABEL, toInput } from '../lib/attendance'
 import type { User } from '../auth/types'
 import { USE_MOCKS } from './ordersApi'
 import { authFetch } from './authFetch'
@@ -10,7 +11,14 @@ export interface AttendanceApi {
   mine(user: User): Promise<MyAttendance>
   checkIn(user: User, pos: Mark): Promise<AttendanceRecord>
   checkOut(user: User, pos: Mark): Promise<AttendanceRecord>
+  /** Admin. */
+  list(filter: AttendanceFilter): Promise<AttendanceRecord[]>
+  exportCsv(filter: AttendanceFilter): Promise<Blob>
+  correct(id: string, change: Correction, editor: User): Promise<void>
+  edits(id: string): Promise<AttendanceEdit[]>
 }
+
+const query = ({ from, to, userId }: AttendanceFilter) => new URLSearchParams({ from, to, ...(userId && { user_id: userId }) }).toString()
 
 const post = async <T,>(path: string, body: unknown): Promise<T> => (await authFetch(path, { method: 'POST', body: JSON.stringify(body) })).json()
 
@@ -19,6 +27,10 @@ const http: AttendanceApi = {
   mine: async () => (await authFetch('/attendance/me')).json(),
   checkIn: (_, pos) => post('/attendance/check-in', pos),
   checkOut: (_, pos) => post('/attendance/check-out', pos),
+  list: async (f) => (await authFetch(`/attendance?${query(f)}`)).json(),
+  exportCsv: async (f) => (await authFetch(`/attendance/export.csv?${query(f)}`)).blob(),
+  correct: async (id, change) => { await authFetch(`/attendance/${id}`, { method: 'PATCH', body: JSON.stringify(change) }) },
+  edits: async (id) => (await authFetch(`/attendance/${id}/edits`)).json(),
 }
 
 // Demo mode: records in this browser only.
@@ -27,6 +39,13 @@ export const mockRecords = {
   load: (): AttendanceRecord[] => JSON.parse(localStorage.getItem(KEY) ?? '[]'),
   save: (r: AttendanceRecord[]) => localStorage.setItem(KEY, JSON.stringify(r)),
 }
+
+const EDITS = 'inflora.mock.attendance.edits'
+const loadEdits = (): (AttendanceEdit & { id: string })[] => JSON.parse(localStorage.getItem(EDITS) ?? '[]')
+const inRange = (f: AttendanceFilter) => mockRecords.load().filter((r) => {
+  const day = toInput(r.check_in_at).slice(0, 10)
+  return day >= f.from && day <= f.to && (!f.userId || r.user_id === f.userId)
+})
 
 // Made-up coordinates for demo mode only; the real ones live in the database.
 const DEMO_STORES: Store[] = [
@@ -57,6 +76,21 @@ const mock: AttendanceApi = {
     mockRecords.save(all)
     return record
   },
+  async list(f) { return inRange(f) },
+  async exportCsv(f) {
+    const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`
+    const rows = [['Usuario', 'Entrada', 'Salida', 'Avisos'], ...inRange(f).map((r) => [r.username, toInput(r.check_in_at), r.check_out_at ? toInput(r.check_out_at) : '', [...r.check_in_flags, ...r.check_out_flags].map((x) => FLAG_LABEL[x]).join(' ')])]
+    return new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' })
+  },
+  async correct(id, { reason, ...times }, editor) {
+    const all = mockRecords.load()
+    const record = all.find((r) => r.id === id)!
+    const before = { check_in_at: record.check_in_at, check_out_at: record.check_out_at }
+    Object.assign(record, times, { edited: true })
+    mockRecords.save(all)
+    localStorage.setItem(EDITS, JSON.stringify([{ id, reason, before, after: times, edited_at: new Date().toISOString(), edited_by: editor.username }, ...loadEdits()]))
+  },
+  async edits(id) { return loadEdits().filter((e) => e.id === id) },
 }
 
 export const attendanceApi: AttendanceApi = USE_MOCKS ? mock : http

@@ -3,7 +3,7 @@ import { LogIn, LogOut, MapPin } from 'lucide-react'
 import { attendanceApi, type MyAttendance } from '../api/attendanceApi'
 import { ApiError } from '../api/authFetch'
 import { useSession } from '../auth/context'
-import { ROLE_LABEL } from '../auth/types'
+import { ROLE_LABEL, type Role } from '../auth/types'
 import { UserMenu } from '../components/UserMenu'
 import { dayOf, duration, FLAG_LABEL, getPosition, nearestStore, timeOf } from '../lib/attendance'
 import { useNow } from '../hooks/useNow'
@@ -11,8 +11,9 @@ import type { AttendanceFlag, Store } from '../types/attendance'
 
 const flagText = (flags: AttendanceFlag[]) => flags.map((f) => FLAG_LABEL[f]).join(', ')
 
-/** Florista / conductor screen: one button to check in, or to check out when already in. */
-export function CheckInScreen() {
+/** Florista / conductor screen: one button to check in, or to check out when already in.
+ *  preview: the admin's "view as". Shows the screen and records nothing. */
+export function CheckInScreen({ preview }: { preview?: Role }) {
   const { user } = useSession()!
   const now = useNow()
   const [data, setData] = useState<MyAttendance | null>(null)
@@ -28,16 +29,17 @@ export function CheckInScreen() {
     try {
       const list = await attendanceApi.stores()
       setStores(list)
-      if (!list.length) return
+      if (preview || !list.length) return
       const near = nearestStore(await getPosition(), list)
       if (near && !picked.current) setStoreId(near.id)
     } catch { setStores([]) }
-  }, [])
+  }, [preview])
   useEffect(() => { prefill() }, [prefill])
 
   const load = useCallback(async () => {
+    if (preview) return setData({ open: null, recent: [] })
     try { setData(await attendanceApi.mine(user)); setError('') } catch { setError('No se pudo cargar tu registro') }
-  }, [user])
+  }, [user, preview])
   useEffect(() => { load() }, [load])
 
   const record = async () => {
@@ -63,10 +65,10 @@ export function CheckInScreen() {
   const open = data?.open
   return (
     <div className="max-w-md mx-auto p-5 space-y-6">
-      <div className="flex justify-end"><UserMenu /></div>
+      {!preview && <div className="flex justify-end"><UserMenu /></div>}
       <div className="text-center space-y-1">
         <h1 className="text-2xl font-bold">Hola, {user.full_name || user.username}</h1>
-        <p className="text-stone-500">{ROLE_LABEL[user.role]} · {dayOf(new Date(now).toISOString())} · {timeOf(new Date(now).toISOString())}</p>
+        <p className="text-stone-500">{ROLE_LABEL[preview ?? user.role]} · {dayOf(new Date(now).toISOString())} · {timeOf(new Date(now).toISOString())}</p>
       </div>
 
       {data && (
@@ -75,13 +77,13 @@ export function CheckInScreen() {
           {open && <p className="text-stone-500">{dayOf(open.check_in_at)} · llevas {duration(open.check_in_at, new Date(now).toISOString())}</p>}
           {stores.length > 0 && (
             <label className="block text-left text-sm text-stone-500">Ubicación
-              <select value={storeId ?? ''} disabled={!!busy} onChange={(e) => { picked.current = !!e.target.value; setStoreId(Number(e.target.value) || null) }} className="mt-1 block w-full rounded-xl border border-stone-200 bg-white px-3 py-3 text-base text-stone-900">
+              <select value={storeId ?? ''} disabled={!!busy || !!preview} onChange={(e) => { picked.current = !!e.target.value; setStoreId(Number(e.target.value) || null) }} className="mt-1 block w-full rounded-xl border border-stone-200 bg-white px-3 py-3 text-base text-stone-900">
                 <option value="">Automática (la más cercana)</option>
                 {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
           )}
-          <button onClick={record} disabled={!!busy} className={`w-full py-6 rounded-2xl text-white text-xl font-bold flex items-center justify-center gap-3 disabled:opacity-60 ${open ? 'bg-rose-600' : 'bg-brand-700'}`}>
+          <button onClick={record} disabled={!!busy || !!preview} className={`w-full py-6 rounded-2xl text-white text-xl font-bold flex items-center justify-center gap-3 disabled:opacity-60 ${open ? 'bg-rose-600' : 'bg-brand-700'}`}>
             {open ? <LogOut /> : <LogIn />}{busy || (open ? 'Registrar salida' : 'Registrar entrada')}
           </button>
           <p className="text-xs text-stone-500 flex items-center justify-center gap-1"><MapPin size={12} /> Se guarda la ubicación de tu teléfono al registrar.</p>

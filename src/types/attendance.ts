@@ -19,6 +19,18 @@ export interface AttendanceRecord {
 
 export interface Position { lat: number | null; lng: number | null; accuracy_m: number | null }
 
+export interface Correction { check_in_at: string; check_out_at: string | null; reason: string }
+
+export interface AttendanceEdit {
+  edited_at: string
+  edited_by: string | null
+  reason: string
+  before: { check_in_at: string; check_out_at: string | null }
+  after: { check_in_at: string; check_out_at: string | null }
+}
+
+export interface AttendanceFilter { from: string; to: string; userId: string }
+
 export interface Store { id: number; name: string; lat: number; lng: number; radius_m: number }
 
 /** What is sent when checking in or out. store_id = the location picked in the dropdown. */
