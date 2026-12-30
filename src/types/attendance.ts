@@ -15,7 +15,29 @@ export interface AttendanceRecord {
   check_out_distance_m: number | null
   check_out_flags: AttendanceFlag[]
   edited: boolean
+  position: string
+  curp: string | null
+  employee_number: number | null
+  /** Server-computed; null while the shift is open. */
+  worked_minutes: number | null
+  /** Running total for the week (Monday to Sunday) including this shift. */
+  week_minutes: number | null
+  ordinary_minutes: number | null
+  extra_minutes: number | null
+  /** Admin list only. */
+  incidents?: { type: IncidentType; note: string }[]
 }
+
+export const INCIDENT_LABEL = {
+  retardo: 'Retardo', falta: 'Falta', permiso: 'Permiso', incapacidad: 'Incapacidad', vacaciones: 'Vacaciones',
+  olvido: 'Olvido de registro', falla_sistema: 'Falla del sistema', otro: 'Otro',
+} as const
+export type IncidentType = keyof typeof INCIDENT_LABEL
+
+export interface Incident { id: number; user_id: string; full_name: string; day: string; type: IncidentType; note: string }
+export interface Person { id: string; full_name: string; position: string }
+export interface Employer { legal_name: string; rfc: string; registro_patronal: string }
+export interface Worker { full_name: string; curp: string | null; position: string; employee_number: number | null }
 
 export interface Position { lat: number | null; lng: number | null; accuracy_m: number | null }
 
@@ -29,7 +51,7 @@ export interface AttendanceEdit {
   after: { check_in_at: string; check_out_at: string | null }
 }
 
-export interface AttendanceFilter { from: string; to: string; userId: string }
+export interface AttendanceFilter { from: string; to: string; userId: string; position: string; overtime: boolean; incidents: boolean }
 
 export interface Store { id: number; name: string; lat: number; lng: number; radius_m: number }
 

@@ -47,7 +47,7 @@ export function AuthGate({ board, staff }: { board: ReactNode; staff: ReactNode 
   const { role } = state.user
   return (
     <SessionContext.Provider value={{ user: state.user, signOut }}>
-      {role === 'admin' ? <AdminShell board={board} /> : role === 'manager' ? board : staff}
+      {role === 'admin' || role === 'manager' ? <AdminShell board={board} /> : staff}
     </SessionContext.Provider>
   )
 }
