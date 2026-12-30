@@ -1,5 +1,6 @@
 import { Search, Flower2, Sparkles, RefreshCw, FileDown, Settings, Printer } from 'lucide-react'
 import { toISODate } from '../lib/format'
+import { UserMenu } from './UserMenu'
 
 export type DateFilter = 'todas' | 'hoy' | 'manana' | string // string = YYYY-MM-DD
 
@@ -12,13 +13,13 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
   const custom = date !== 'todas' && date !== 'hoy' && date !== 'manana'
   return (
     <header className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-2 text-brand-700">
           <Flower2 size={28} />
           <span className="text-xl font-bold tracking-wide">INFLORA</span>
           <span className="hidden sm:inline text-stone-500 font-normal text-sm">Pedidos</span>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3 flex-wrap justify-end">
           {canSimulate && (
             <button onClick={onSimulate} className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200" title="Simula un pedido nuevo entrando desde Shopify">
               <Sparkles size={14} /> Pedido demo
@@ -37,6 +38,7 @@ export function Header({ now, query, onQuery, date, onDate, onSimulate, canSimul
             {new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }).format(now)}
           </time>
           <button onClick={onSettings} aria-label="Ajustes" title="Ajustes" className="p-2 -ml-1 rounded-full text-stone-500 hover:bg-stone-200"><Settings size={18} /></button>
+          <UserMenu />
         </div>
       </div>
       <div className="flex flex-col sm:flex-row gap-3">
