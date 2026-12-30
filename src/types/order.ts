@@ -60,7 +60,9 @@ export interface BoardState {
   /** Per-item status / Fila. Missing item = follows the order status. Order status = least advanced item. */
   items?: Record<string, ItemState>
   /** ISO timestamp of each status change, for the timeline */
-  history: { status: BoardStatus; at: string }[]
+  history: { status: BoardStatus; at: string; by?: string | null }[]
+  /** Username of whoever last changed the board state. */
+  updated_by?: string | null
   /** ISO time the gift card was confirmed printed. Unset/null/"" = not printed. */
   card_printed_at?: string | null
 }
